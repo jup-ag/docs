@@ -2,7 +2,7 @@
 title: "Solana Token API"
 sidebarTitle: "About Tokens"
 description: "Jupiter's Solana Token API: search any Solana token by name, symbol or mint and get its metadata, verification status, Organic Score and trading stats in one request."
-llmsDescription: "Overview of Jupiter's Token API at api.jup.ag/tokens/v2, the Solana token API behind jup.ag's search and token pages. GET /search?query=<name|symbol|mint> (up to 100 comma-separated mints) returns per token: id, name, symbol, icon, decimals, tokenProgram, socials, isVerified, organicScore and organicScoreLabel, audit flags (mint and freeze authority, top holders, isSus when flagged), usdPrice, mcap, fdv, liquidity, holderCount and buy/sell stats over 5m, 1h, 6h and 24h. Other endpoints: /tag (lst, verified, stocks), /{category}/{interval} (toporganicscore, toptraded, toptrending), /recent (first pool created), and the Express Verification flow (check-eligibility, craft-txn, execute, 1000 JUP). Keyless requests work at 0.5 RPS; x-api-key raises the limit. The Content API is deprecated."
+llmsDescription: "Overview of Jupiter's Token API at api.jup.ag/tokens/v2, the Solana token API behind jup.ag's search and token pages. GET /search?query=<name|symbol|mint> (up to 100 comma-separated mints) returns per token: id, name, symbol, icon, decimals, tokenProgram, socials, isVerified, organicScore and organicScoreLabel, audit flags (mint and freeze authority, top holders, isSus when flagged), usdPrice, mcap, fdv, liquidity, holderCount and buy/sell stats over 5m, 1h, 6h and 24h. Other endpoints: /tag (lst, verified), /{category}/{interval} (toporganicscore, toptraded, toptrending, stocks for tokenised equities), /recent (first pool created), and the Express Verification flow (check-eligibility, craft-txn, execute, 1000 JUP). Keyless requests work at 0.5 RPS; x-api-key raises the limit. The Content API is deprecated."
 ---
 
 The Token API is Jupiter's REST API for Solana token data, served at `https://api.jup.ag/tokens/v2`. One `GET /search` request for a token name, symbol or mint address returns what an application needs to display and vet that token:
@@ -62,8 +62,8 @@ Token objects carry `tokenProgram`, so both SPL Token and Token-2022 mints are r
 | Lookup | Endpoint | Returns |
 | --- | --- | --- |
 | By name, symbol or mint | [`GET /search`](/api-reference/tokens/search) | Closest matches for a name or symbol (20 by default), or the exact tokens for up to 100 comma-separated mints |
-| By tag | [`GET /tag`](/api-reference/tokens/tag) | Every token carrying a tag: `verified`, `lst` (liquid staking tokens) or `stocks` (tokenised equities) |
-| By category | [`GET /{category}/{interval}`](/api-reference/tokens/category) | Top tokens by `toporganicscore`, `toptraded` or `toptrending` over `5m`, `1h`, `6h` or `24h`. `toptraded` and `toptrending` leave out majors such as SOL and USDC; `toporganicscore` includes them |
+| By tag | [`GET /tag`](/api-reference/tokens/tag) | Every token carrying a tag: `verified` or `lst` (liquid staking tokens) |
+| By category | [`GET /{category}/{interval}`](/api-reference/tokens/category) | Top tokens by `toporganicscore`, `toptraded` or `toptrending` over `5m`, `1h`, `6h` or `24h`. `toptraded` and `toptrending` leave out majors such as SOL and USDC; `toporganicscore` includes them. `stocks` lists verified tokenised equities by trading volume |
 | By recency | [`GET /recent`](/api-reference/tokens/recent) | Tokens ordered by the time their first pool was created |
 
 Every endpoint returns the same token object, so one display component works for search results, tag lists and category rankings.
@@ -119,7 +119,7 @@ Every token object carries `usdPrice`, `mcap`, `fdv` and `liquidity`, plus price
 
 ## Token Tags
 
-Token tags are labels applied to tokens for categorisation and discoverability (e.g. `verified`, `lst`, `stocks`, `community`). Tags appear in the Jupiter UI and are available via the [GET /tag](/api-reference/tokens/tag) endpoint.
+Token tags are labels applied to tokens for categorisation and discoverability (e.g. `verified`, `lst`, `stocks`, `community`). Tags appear in the Jupiter UI and in each token's `tags` array. The [GET /tag](/api-reference/tokens/tag) endpoint lists tokens for `verified` and `lst` only; for tokenised stocks, use [`GET /stocks/{interval}`](/api-reference/tokens/category).
 
 To get your tokens tagged:
 1. Host a public CSV endpoint with mint addresses (one per row)
@@ -152,11 +152,11 @@ To get your tokens tagged:
   </Card>
 
   <Card title="Tag" icon="tag" href="/api-reference/tokens/tag">
-    Get tokens by tag (verified, lst, stocks)
+    Get tokens by tag (verified, lst)
   </Card>
 
   <Card title="Category" icon="chart-line" href="/api-reference/tokens/category">
-    Top tokens by organic score, volume, or trending
+    Top tokens by organic score, volume, or trending, and tokenised stocks
   </Card>
 
   <Card title="Recent" icon="clock" href="/api-reference/tokens/recent">

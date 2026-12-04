@@ -18,7 +18,7 @@ Authenticate once, set up your vault once, then repeat deposit-and-create per or
 
 ```mermaid
 flowchart TD
-    A["Authenticate<br/>/auth/challenge + /auth/verify"] -->|"token · JWT 24h"| B["Get vault<br/>/vault or /vault/register"]
+    A["Authenticate<br/>/auth/challenge + /auth/verify"] -->|"accessToken + refreshToken"| B["Get vault<br/>/vault or /vault/register"]
     B -->|"vaultPubkey"| C["Craft + sign deposit<br/>/deposit/craft"]
     C -->|"requestId + depositSignedTx"| D["Create order<br/>/orders/price or /orders/dca"]
     D -->|"id + txSignature"| E["Monitor<br/>/orders/history or .../history/dca"]
@@ -47,9 +47,9 @@ The two families share authentication, the vault, and the deposit endpoint. They
 
 ### 1. Authenticate
 
-Call `POST /auth/challenge` with your `walletPubkey` and a `type` of `message` (standard wallets) or `transaction` (hardware wallets). Sign the returned challenge, then submit it to `POST /auth/verify` to receive a JWT `token`. Include the token as `Authorization: Bearer <token>` on every subsequent call.
+Call `POST /auth/challenge` with your `walletPubkey` and a `type` of `message` (standard wallets) or `transaction` (hardware wallets). Sign the returned challenge, then submit it to `POST /auth/verify` with `authMode: "access_refresh"` to receive an `accessToken` and a `refreshToken`. Include the access token as `Authorization: Bearer <accessToken>` on every subsequent call.
 
-The token is valid for 24 hours. When it expires, repeat the challenge-response flow.
+The access token is valid for 15 minutes. Call `POST /auth/refresh` with the refresh token to get a new pair, without a new challenge. If you omit `authMode`, you get the deprecated `access_only` mode: a single `token` valid for 24 hours, with no refresh.
 
 See [Authentication](/trigger/authentication) for the message and transaction flows and the full token lifecycle.
 
@@ -110,7 +110,8 @@ flowchart TD
     O -->|"cancel initiated"| PW["pending_withdraw"]
     EX --> FL["filled"]
     EX --> XF
-    EX --> EXP["expired"]
+    EX -->|"deposit returned"| EXP["expired"]
+    EX -->|"expiry refund refused"| PW
     PW --> CAN["cancelled"]
 ```
 

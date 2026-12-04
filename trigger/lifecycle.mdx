@@ -110,14 +110,14 @@ flowchart TD
     O -->|"cancel initiated"| PW["pending_withdraw"]
     EX --> FL["filled"]
     EX --> XF
-    EX -->|"deposit returned"| EXP["expired"]
-    EX -->|"expiry refund refused"| PW
+    EX -->|"tokens returned"| EXP["expired"]
+    EX -->|"refund cannot be sent"| PW
     PW --> CAN["cancelled"]
 ```
 
 - **`open`** orders can be updated or cancelled. Updates are only valid from this state. Cancellation is valid from `open` and `pending_withdraw`.
 - **`executing`** covers the swap from trigger detection to output withdrawal, including partial fills.
-- **`expired`** orders did not fill before `expiresAt`. Jupiter returns the remaining deposit to the wallet that owns the order. If that withdrawal is refused, the order moves to `pending_withdraw` and you retrieve the tokens with the cancel flow (see below).
+- **`expired`** orders did not fill before `expiresAt`. Jupiter returns the remaining tokens to the wallet that owns the order, retrying if the transfer fails. If the refund cannot be sent at all (for example, the destination token account is missing on an older order), the order moves to `pending_withdraw` and you retrieve the tokens with the cancel flow (see below).
 
 **OCO orders:** the take-profit and stop-loss legs share one deposit. When one leg fills, the other transitions to `cancelled` automatically (`oco_cancelled` in the raw state). **OTOCO orders:** the child OCO pair only activates after the parent order reaches `filled`; if the parent expires or fails, the children are never created.
 
@@ -156,7 +156,7 @@ If the second step is interrupted (the tab closes, or the transaction does not l
 The order stays mid-cancel until a withdrawal confirms on-chain, so funds are never stranded.
 </Note>
 
-The details differ slightly by family. A price order can be cancelled while `open`, and the same flow retrieves funds from one whose expiry refund was refused (`pending_withdraw`). A DCA order can be cancelled while `active` or `withdrawing`; a failed `confirm-cancel` leaves it in `withdrawing` and does not roll back to `active`. Cancelling a DCA returns the unfilled remainder (`refundAmount`, `roundsRemaining`); rounds already filled are not reversed. See [Cancel a DCA Order](/trigger/dca-cancel).
+The details differ slightly by family. A price order can be cancelled while `open`, and the same flow retrieves funds from one whose expiry refund could not be sent (`pending_withdraw`). A DCA order can be cancelled while `active` or `withdrawing`; a failed `confirm-cancel` leaves it in `withdrawing` and does not roll back to `active`. Cancelling a DCA returns the unfilled remainder (`refundAmount`, `roundsRemaining`); rounds already filled are not reversed. See [Cancel a DCA Order](/trigger/dca-cancel).
 
 ## Related
 

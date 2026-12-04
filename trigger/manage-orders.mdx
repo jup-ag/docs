@@ -149,7 +149,7 @@ If step 2 fails (the transaction doesn't land), you can retry by calling the con
 
 ## Expired Order Withdrawal
 
-When a price order expires, Jupiter returns the remaining deposit to your wallet. If that withdrawal is refused, the order moves to `pending_withdraw` (`ready_to_cancel`). Retrieve the funds with the same two-step cancel flow: initiate cancellation, sign the withdrawal transaction, and confirm. The order moves to `cancelled` once the withdrawal confirms on-chain.
+When a price order expires, Jupiter returns the remaining tokens to your wallet, retrying if the transfer fails. If the refund cannot be sent at all (for example, the destination token account is missing on an older order), the order moves to `pending_withdraw` (`ready_to_cancel`). Retrieve the funds with the same two-step cancel flow: initiate cancellation, sign the withdrawal transaction, and confirm. The order moves to `cancelled` once the withdrawal confirms on-chain.
 
 ## Error Handling
 

@@ -79,7 +79,7 @@ jup-ag/docs/
 | Product             | Description                                        | Folder          |
 |---------------------|----------------------------------------------------|-----------------|
 | Developer Platform    | API key management, price, rate limit, dashboard   | `portal/`       |
-| Ultra Swap API      | Flagship swap — RPC-less, gasless, MEV-protected   | `docs/ultra`    |
+| Ultra Swap API      | Superseded by Swap API V2 — RPC-less, gasless      | `docs/ultra`    |
 | Metis Swap API      | Legacy swap API - customizable and composable      | `docs/swap`     |
 | Tokens API          | Comprehensive token information                    | `docs/tokens`   |
 | Price API           | Heuristics-based token pricing                     | `docs/price`    |

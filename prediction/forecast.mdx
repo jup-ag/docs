@@ -2,7 +2,7 @@
 title: "Jupiter Forecast"
 sidebarTitle: "Forecast"
 description: "Jupiter Forecast is a native prediction market on Solana. Trade 5- and 15-minute BTC and SPCX up/down markets through the Prediction API or Swap API."
-llmsDescription: "Jupiter Forecast is a native Solana binary prediction market with 5-minute and 15-minute up/down rounds on BTC, settled from the Chainlink BTC/USD data stream around the clock, and on SPCX, settled from the Pyth Pro Equity.US.SPCX/USD price during US market hours. Forecast markets are exposed under the Prediction API with provider=bisonfi. Two integration paths: (1) Prediction API, GET /prediction/v1/events?provider=bisonfi&filter=live&includeMarkets=true to discover live rounds (narrow with tag=5m or tag=15m, category=crypto for BTC, category=finance and tag=spcx for SPCX) (IDs BISON-<marketPda>-UP / -DOWN, each with an outcomeMint), POST /prediction/v1/orders to build a USDC buy, then sign and POST /prediction/v1/execute with {signedTransaction, context} (executionModel atomic_swap, settlement auto, position appears immediately, no order-status polling), and DELETE /prediction/v1/positions/{positionPubkey} to sell; (2) Swap API, GET /swap/v2/order from USDC to the market outcomeMint then POST /swap/v2/execute, for integrators managing their own position tracking. Deposits are USDC only; the Prediction API path enforces a 5 to 1,000 USDC order size (the direct Swap path has no cap). Forecast has no manual claim step: winning tokens settle automatically. Includes complete TypeScript examples."
+llmsDescription: "Jupiter Forecast is a native Solana binary prediction market with 5-minute and 15-minute up/down rounds on BTC, settled from the Chainlink BTC/USD data stream (rounds observed around the clock), and on SPCX, settled from the Pyth Pro Equity.US.SPCX/USD price (rounds observed during US market hours). The round schedule is not guaranteed and can change. Forecast markets are exposed under the Prediction API with provider=bisonfi. Two integration paths: (1) Prediction API, GET /prediction/v1/events?provider=bisonfi&filter=live&includeMarkets=true to discover live rounds (narrow with tag=5m or tag=15m, category=crypto for BTC, category=finance and tag=spcx for SPCX) (IDs BISON-<marketPda>-UP / -DOWN, each with an outcomeMint), POST /prediction/v1/orders to build a USDC buy, then sign and POST /prediction/v1/execute with {signedTransaction, context} (executionModel atomic_swap, settlement auto, position appears immediately, no order-status polling), and DELETE /prediction/v1/positions/{positionPubkey} to sell; (2) Swap API, GET /swap/v2/order from USDC to the market outcomeMint then POST /swap/v2/execute, for integrators managing their own position tracking. Deposits are USDC only; the Prediction API path enforces a 5 to 1,000 USDC order size (the direct Swap path has no cap). Forecast has no manual claim step: winning tokens settle automatically. Includes complete TypeScript examples."
 ---
 
 <Note>
@@ -17,10 +17,12 @@ Jupiter Forecast is a native prediction market on Solana. The current markets ar
 
 Each Forecast event is one round on one asset:
 
-| Asset | Round lengths | Event `category` and `tags` | Settlement price | Trading window |
-|-------|---------------|-----------------------------|------------------|----------------|
+| Asset | Round lengths | Event `category` and `tags` | Settlement price | Rounds observed |
+|-------|---------------|-----------------------------|------------------|-----------------|
 | BTC   | 5 and 15 minutes | `crypto`, subcategory `btc`, tag `5m` or `15m` | Chainlink BTC/USD data stream | Around the clock |
-| SPCX  | 5 and 15 minutes | `finance`, subcategory `stocks`, tags `spcx` and `5m` or `15m` | Pyth Pro `Equity.US.SPCX/USD` | US market hours |
+| SPCX  | 5 and 15 minutes | `finance`, subcategory `stocks`, tags `spcx` and `5m` or `15m` | Pyth Pro `Equity.US.SPCX/USD` | During US market hours |
+
+The round schedule is not part of the API contract and can change. Use `filter=live` to see which rounds are open now.
 
 Each round holds two binary markets:
 

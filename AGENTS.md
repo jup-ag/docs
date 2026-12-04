@@ -280,27 +280,42 @@ When creating or editing documentation content:
 
 ### Frontmatter Requirements
 
-Every page MUST include these frontmatter fields:
+Every page MUST include `title`, `description` and `llmsDescription`. `sidebarTitle` is optional.
 
 ```mdx
 ---
-title: "{Clear, action-oriented title}"
-description: "{Short, UI-friendly description — displayed on cards and nav}"
+title: "{Clear, action-oriented title, unique site-wide and naming its product}"
+sidebarTitle: "{Optional: the short menu label when the title is longer}"
+description: "{Short summary of this page: shown under the H1 and in search results}"
 llmsDescription: "{Detailed, LLM-optimized description — used in llms.txt for AI consumption. Be thorough: explain what this page covers, what APIs/concepts are involved, what a developer will learn, and when they need this page. 1-3 sentences.}"
 ---
 ```
 
+**`title`:** it is also the browser `<title>`, the H1, `og:title` and the page's label in
+`llms.txt`, so it must identify the page without the sidebar: `Create Order (Trigger)`, not
+`Create Order`. Patterns: guide pages `Action (Product)`, API reference pages
+`Action (Product API)`, unmaintained versions `Action (Product V1)`; the product can also sit
+inside the wording (`Lend Referral Fees and Yield`). See the SEO and AI Discoverability
+checklist under Reviewing.
+
 **`description` vs `llmsDescription`:**
-- `description` is for humans scanning the UI — keep it concise and scannable (< 120 chars ideal)
+- `description` is shown under the H1 and is the page's meta description and `og:description`,
+  which search results and link previews may display. It is also the summary line under the
+  H1 in the page's `.md` twin, which is what most agents read: `llmsDescription` appears only
+  in `llms.txt`. Make it specific to the page, name the product and the feature, and do not
+  repeat the title. Keep it concise (< 120 chars ideal)
 - `llmsDescription` is for AI systems consuming llms.txt — be verbose, specific, and keyword-rich.
   Think: "If an AI agent is deciding whether to read this page, what would it need to know?"
 
-**Example:**
+**Example** (an API reference page: these also need their `openapi` line, or the
+`llms.txt` generator skips them):
 ```mdx
 ---
-title: "Get Order"
-description: "Request a swap order from Ultra API"
-llmsDescription: "How to request a swap order from Jupiter's Ultra Swap API using the GET /ultra/v1/order endpoint. Covers required parameters (inputMint, outputMint, amount, taker), optional parameters (referralAccount, slippageBps), response fields including swapType, routePlan, and the base64-encoded transaction. Includes complete TypeScript code example with error handling."
+openapi: /openapi-spec/swap/v2/swap.yaml get /order
+title: "Get Order (Swap API)"
+sidebarTitle: "Get Order"
+description: "Get a swap quote and an assembled transaction from Swap API V2"
+llmsDescription: "GET /order endpoint for Jupiter Swap API V2 at api.jup.ag/swap/v2/order. Returns a swap quote and an assembled transaction. Required params: inputMint, outputMint, amount, taker. Response includes the base64 transaction, requestId (for /execute), routePlan, fee breakdown and gas cost estimates. Sign the transaction and POST it to /execute."
 ---
 ```
 
@@ -319,8 +334,8 @@ Every page should follow this pattern:
 
 ```mdx
 ---
-title: "{Clear, action-oriented title}"
-description: "{UI-friendly, concise}"
+title: "{Clear, action-oriented title, unique site-wide and naming its product}"
+description: "{Short page summary, specific to this page}"
 llmsDescription: "{LLM-optimized, detailed}"
 ---
 
@@ -370,6 +385,7 @@ Prefer these Mintlify components where appropriate:
 - `<Tip>`, `<Note>`, `<Warning>` — for callouts (use sparingly)
 - `<ResponseField>` — for API response documentation
 - `<ParamField>` — for API parameter documentation
+- `<AccordionGroup>` / `<Accordion>` — for FAQ sections (one question per accordion)
 - If any other Mintlify components are needed, ask the user for permission first.
 
 ---
@@ -397,6 +413,43 @@ When reviewing or cleaning up content, run through these checklists:
 - [ ] Parameters/responses are documented in structured format (tables or typed lists)
 - [ ] No critical info buried only in callout boxes or expandable sections
 - [ ] Page stands alone — a developer (or AI) can understand it without reading 3 other pages
+
+### SEO and AI Discoverability
+
+Search engines index the pages in the navigation (`hidden: true` pages are `noindex` and stay
+out of the sitemap and `llms.txt`), and AI agents are the majority of readers, more than half
+of them on the `.md` twins (see `decisions.md`, 2026-10-02). This list is the check for the
+pages you touch; the detailed rules and their reasons are in `.claude/rules/`.
+
+- [ ] `title` is unique site-wide and names its product, following the patterns in
+  Frontmatter Requirements. `sidebarTitle` keeps the short menu label
+  (`style-guide.md`, Decisions Log 2026-09-24)
+- [ ] `description` is specific to the page, names the product and the feature, and does not
+  repeat the title
+- [ ] `llmsDescription` names the product, the endpoint or feature, and when to read the page
+- [ ] `docs.json` `seo.metatags` has no `description`, `og:title`, `og:description`, `og:url`,
+  `twitter:title` or `twitter:description`: a global value overrides every page's own
+- [ ] A new page in the navigation is linked from its parent or overview page in the body text,
+  not only from the sidebar. The sidebar is not in the `.md` twin, so an agent reading the
+  twin only sees the links in the body. Hidden pages for private integrators stay unlinked
+  (`decisions.md`, Hidden pages for private integrator docs)
+- [ ] A claim that holds for one endpoint, path or provider names it and is not stated as a
+  property of the whole product. No superlative or "best" claim in headings, card titles or
+  descriptions, and no claim that the linked page does not support
+  (`style-guide.md`, Decisions Log 2026-10-06, points 3 and 8)
+- [ ] A product landing page follows the landing page pattern (`style-guide.md`,
+  Decisions Log 2026-10-06), with its FAQ as `<AccordionGroup>` of question-titled accordions
+  and no FAQPage JSON-LD, which Mintlify does not render on the server
+  (`product-learning.md`, Mintlify Platform, 2026-10-07)
+- [ ] A page replaced by a newer version but still working keeps its URL and declares a
+  `canonical` to its closest current equivalent, when one exists, as the Ultra and Swap V1
+  pages do (`decisions.md`, 2026-10-06)
+- [ ] A renamed or moved page follows Path Changes below, and a deleted page follows
+  Deprecating Pages: a redirect straight to the final URL, with no chain, and
+  `node check-redirects.js` passes
+- [ ] After `node generate-llms-from-docs.js`, a page in the navigation shows its new title and
+  `llmsDescription` in `llms.txt`, and on the preview its `.md` twin carries the same facts as
+  the HTML page
 
 ---
 
@@ -494,6 +547,7 @@ gh pr diff
 - [ ] `docs.json` navigation updated (if applicable)
 - [ ] Redirects added (if paths changed)
 - [ ] Changelog entry added to the current month's post in the `developer-platform` repo (if API/product change)
+- [ ] SEO and AI Discoverability checklist run on the pages touched
 - [ ] `.claude/rules/` updated with any learnings or decisions
 ```
 

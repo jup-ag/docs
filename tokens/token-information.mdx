@@ -70,8 +70,8 @@ The Tokens API V2 provides an endpoint to query by tags. This is useful to help 
 <Tip>
   **TAGS**
 
-  * Supported tags: `lst`, `verified`, `stocks`.
-  * `stocks` returns tokenized equities (e.g. Ondo, Remora).
+  * Supported tags: `lst`, `verified`. Any other tag returns an empty array.
+  * For tokenized stocks, use the `stocks` category below (`/stocks/{interval}`).
   * Note that this will return the entire array of existing mints that belongs to the tag.
 </Tip>
 
@@ -94,7 +94,7 @@ The Tokens API V2 provides an endpoint to get mints and their mint information b
 <Tip>
   **CATEGORY**
 
-  * Only `toporganicscore`, `toptraded` or `toptrending` category.
+  * Only `toporganicscore`, `toptraded`, `toptrending` or `stocks` category.
   * Added query by interval for more accuracy, using `5m`, `1h`, `6h`, `24h`.
   * The result filters out generic top tokens like SOL, USDC, etc (since those tokens are likely always top of the categories).
   * Default to 50 mints in response (use `limit` to increase or decrease number of results).
@@ -103,6 +103,22 @@ The Tokens API V2 provides an endpoint to get mints and their mint information b
 ```js
 const categoryResponse = await (
   await fetch(`https://api.jup.ag/tokens/v2/toporganicscore/5m?limit=100`,
+    {
+      headers: {
+        'x-api-key': 'your-api-key',
+      },
+    }
+  )
+).json();
+```
+
+### Tokenized stocks
+
+Use the `stocks` category to list verified tokenized equities, such as xStocks, Ondo and Backpack tokens. Results are ranked by trading volume. Each token's `tags` array includes `stocks`, `rwa` and the issuer (e.g. `xstocks`).
+
+```js
+const stocksResponse = await (
+  await fetch(`https://api.jup.ag/tokens/v2/stocks/24h?limit=100`,
     {
       headers: {
         'x-api-key': 'your-api-key',

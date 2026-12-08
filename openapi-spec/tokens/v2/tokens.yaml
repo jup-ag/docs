@@ -119,8 +119,10 @@ paths:
             enum:
               - lst
               - verified
-              - stocks
           required: true
+          description: |
+            - Only `lst` and `verified` are supported. Any other tag returns an empty array.
+            - For tokenised stocks, use `GET /stocks/{interval}` instead.
       responses:
         '200':
           description: Successful response
@@ -173,10 +175,11 @@ paths:
           required: true
           schema:
             type: string
-            enum: [toporganicscore, toptraded, toptrending]
+            enum: [toporganicscore, toptraded, toptrending, stocks]
           description: |
             - Top tokens in different trading categories
             - The result filters out generic top tokens like SOL, USDC, etc
+            - `stocks` returns verified tokenised equities (e.g. xStocks, Ondo, Backpack), ranked by trading volume
             - Default to 50 mints in response
         - in: path
           name: interval

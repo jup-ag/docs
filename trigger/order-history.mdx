@@ -27,7 +27,7 @@ const history = await historyResponse.json();
 
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `state` | `string` | — | `active` (open orders) or `past` (filled/cancelled/expired) |
+| `state` | `string` | — | `active` (orders not yet settled: pending, open, executing or pending_withdraw) or `past` (filled/cancelled/expired) |
 | `mint` | `string` | — | Filter by token mint address (input or output) |
 | `limit` | `number` | `20` | Results per page (1-100) |
 | `offset` | `number` | `0` | Number of results to skip |
@@ -144,12 +144,12 @@ Orders follow a state machine from creation to completion. The `orderState` fiel
 | :--- | :--- |
 | `pending` | Deposit is being processed |
 | `open` | Active and waiting for price trigger |
-| `executing` | Price condition met, swap in progress |
+| `executing` | Price condition met and swap in progress, or expiry refund in progress |
 | `filled` | Order completed successfully |
-| `pending_withdraw` | Cancellation initiated, awaiting signed withdrawal |
+| `pending_withdraw` | Awaiting a signed withdrawal: you started a cancellation, or Jupiter could not send an expiry refund. Retrieve the funds with the [cancel flow](/trigger/manage-orders#cancel-an-order) |
 | `cancelled` | User cancelled the order |
-| `expired` | Order expired before execution |
-| `failed` | Execution failed |
+| `expired` | Did not fill before `expiresAt`; the remaining tokens were returned to the wallet |
+| `failed` | Deposit or fill failed |
 
 ### Raw States
 
@@ -169,12 +169,12 @@ The `rawState` field exposes the internal processing state. Multiple raw states 
 | `executing` | `withdrawing` | Withdrawal transaction in flight |
 | `filled` | `fill_success` | Order fully filled and output withdrawn |
 | `executing` | `partial_fill_success` | Order partially filled, may continue filling |
-| `pending_withdraw` | `ready_to_cancel` | Cancellation initiated, awaiting signed withdrawal |
+| `pending_withdraw` | `ready_to_cancel` | Awaiting a signed withdrawal (cancellation started, or expiry refund could not be sent) |
 | `cancelled` | `cancelled` | User cancelled the order |
 | `cancelled` | `oco_cancelled` | Automatically cancelled because the other side of an OCO pair filled |
-| `expired` | `expired` | Order expired before execution |
+| `expired` | `expired` | Expired; the remaining tokens were returned to the wallet |
 | `failed` | `deposit_failed` | Deposit transaction failed on-chain (e.g. insufficient balance) |
-| `failed` | `withdraw_failed` | Output withdrawal failed after execution |
+| `failed` | `withdraw_failed` | Legacy state: a withdrawal failed. Current services no longer set it |
 | `failed` | `fill_failed` | Fill validation failed after execution |
 
 ### State Flow
@@ -184,10 +184,11 @@ flowchart TD
     P["pending<br/>(deposit)"] --> O["open"]
     P --> XF["failed"]
     O --> EX["executing"]
-    O --> EXP["expired"]
     O -->|"cancel initiated"| PW["pending_withdraw"]
     EX --> FL["filled"]
     EX --> XF
+    EX -->|"tokens returned"| EXP["expired"]
+    EX -->|"refund cannot be sent"| PW
     PW --> CAN["cancelled"]
 ```
 

@@ -307,7 +307,7 @@ To accept a [Solana v1 transaction](/swap/advanced/transaction-versions), pass `
 | `router` | Which router won the quote (`metis`, `jupiterz`, `dflow`, `okx`). |
 | `transactionVersion` | The message version of `transaction`, `0` or `1`. With `maxSupportedTransactionVersion=1` this is `1` only when Metis wins and the order is not gasless, and `0` otherwise. |
 | `mode` | "ultra" (no optional params) or "manual" (optional params used). |
-| `errorCode` | Present when `transaction` is `""`. Match on `router` + `errorCode`. See [/order error codes](#order-error-codes). |
+| `errorCode` | Present when `transaction` is `""`. Match on `router` + `errorCode`. See [/order error codes](#/order-error-codes). |
 | `errorMessage` | Present when `transaction` is `""`. Human-readable description. Do not match on this string, it may be parameterised. |
 
 When `transaction` is an empty string, the response still contains valid pricing (`inAmount`, `outAmount`) but the swap cannot proceed. Handle this in your integration:
@@ -341,7 +341,7 @@ These are guidelines, not guarantees of execution. Prices can move against you e
 `POST /execute` takes the signed transaction and the `requestId` from the order response.
 
 <Tip>
-`/execute` has its own dedicated rate limit bucket (Keyless 20, Free 50, Paid 100 RPS), separate from your general API limit. See [Rate Limits](/portal/rate-limits#dedicated-rate-limit-buckets).
+`/execute` has its own dedicated rate limit bucket (Keyless 20, Free 50, Paid 100 RPS), separate from your general API limit. See [Rate Limits](/portal/rate-limits#buckets).
 </Tip>
 
 Jupiter handles:
@@ -366,7 +366,7 @@ Jupiter handles:
 | --- | --- |
 | `status` | "Success" or "Failed" |
 | `signature` | Transaction signature (present on both success and some failures) |
-| `code` | Error code. 0 = success. See [/execute error codes](#execute-error-codes). |
+| `code` | Error code. 0 = success. See [/execute error codes](#/execute-error-codes). |
 | `totalInputAmount` | Total input token amount deducted from the user's wallet, including the fee if `feeMint` is the input mint |
 | `inputAmountResult` | Input amount that went into the swap route, after any fee collected in the input mint |
 | `outputAmountResult` | Output amount produced by the swap route, before any fee collected in the output mint |

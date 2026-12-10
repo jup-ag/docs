@@ -31,10 +31,10 @@ BEFORE making the change.
 **Linear issue:** BUILD-977
 
 **Context:** Dynamic Swap becomes the default for Swap API flows (SPOT-326). Integrators need to know what it is, how to opt in or out with `dynamicSwap`, and what to check (strict quote parsing, compute units, `maxBytes`).
-**Decision:** One page in Swap > Advanced, after Transaction Versions and before Reduce Transaction Size (YY moved both above it), linked from the Advanced overview. `dynamicSwap` added to `/build` in the V2 spec. The page documents the current default (`false`) and says it will become the default without a date; the date goes in the changelog.
+**Decision:** One page in Swap > Advanced, after Transaction Versions and before Reduce Transaction Size (YY moved both above it), linked from the Advanced overview. `dynamicSwap` added to `/build` in the V2 spec. The docs are written for the state after the default flips (`true`), so they need no follow-up edit; the PR merges when the flip goes live (YY, 2026-12-10). The date and the pre-announcement live in the changelog only.
 **Rationale:** It is an opt-in routing behavior on `/build`, like the other Advanced pages. `/quote` is not public, so the page does not mention it (YY, 2026-12-10). `/order` gets no `dynamicSwap` param and the opt-out is not documented there: `/order` integrators should not change how the transaction is routed (YY, 2026-12-10).
 **Alternatives considered:** A section in `swap/build/index.mdx` (rejected: the page is already long, and the parsing note also applies to `/order`).
-**Migration notes:** When the default flips, update the Note, the parameter table, and the V2 spec description to `true`.
+**Migration notes:** None. Merge on the day the default flips, not before.
 
 ### [2026-11-13] The Ultra overview's canonical points to the Swap API overview
 **Status:** implemented

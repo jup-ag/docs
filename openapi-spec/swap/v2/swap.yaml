@@ -525,7 +525,7 @@ paths:
           description: |
             Allow Dynamic Swap: a route step whose split across candidate venues is decided onchain at execution time, using live pool state. It never does worse than the quoted split.
 
-            - Defaults to `false`. Pass `true` to opt in. This will become the default; pass `false` to keep today's behavior.
+            - Defaults to `true`. Pass `false` to opt out.
             - Uses more compute units than a fixed split. Simulate to set your compute unit limit.
             - Not used when `maxBytes` is set.
             - See [Dynamic Swap](/swap/advanced/dynamic-swap).

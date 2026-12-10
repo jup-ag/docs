@@ -10,7 +10,7 @@ The [Trigger Order API V2](/trigger) uses a challenge-response flow to authentic
 - **`access_only`** (deprecated): a single JWT valid for 24 hours with no refresh or revocation. This is still the default when `authMode` is omitted.
 
 <Warning>
-**`access_only` is deprecated (2026-07-21) and will be removed.** If your client omits `authMode`, the server still responds as `access_only` and sets a `Deprecation` response header. Nothing breaks today, but `authMode: "access_only"` will stop being accepted at removal. Send `authMode: "access_refresh"` on `/verify` to migrate. See [Migrate from access_only](#migrate-from-access-only).
+**`access_only` is deprecated (2026-07-21) and will be removed.** If your client omits `authMode`, the server still responds as `access_only` and sets a `Deprecation` response header. Nothing breaks today, but `authMode: "access_only"` will stop being accepted at removal. Send `authMode: "access_refresh"` on `/verify` to migrate. See [Migrate from access_only](#migrate-from-access_only).
 </Warning>
 
 ## Auth modes at a glance

@@ -27,14 +27,14 @@ BEFORE making the change.
 ### [2026-12-10] Dynamic Swap page under Swap > Advanced
 **Status:** implemented
 **Scope:** navigation | content
-**Files affected:** `swap/advanced/dynamic-swap.mdx`, `swap/advanced/index.mdx`, `docs.json`, `openapi-spec/swap/v2/swap.yaml`, `swap/quote-and-swap.mdx`
+**Files affected:** `swap/advanced/dynamic-swap.mdx`, `swap/advanced/index.mdx`, `docs.json`, `openapi-spec/swap/v2/swap.yaml`
 **Linear issue:** BUILD-977
 
 **Context:** Dynamic Swap becomes the default for Swap API flows (SPOT-326). Integrators need to know what it is, how to opt in or out with `dynamicSwap`, and what to check (strict quote parsing, compute units, `maxBytes`).
 **Decision:** One page in Swap > Advanced, after Transaction Versions, linked from the Advanced overview. `dynamicSwap` added to `/build` in the V2 spec. The page documents the current default (`false`) and says it will become the default without a date; the date goes in the changelog.
-**Rationale:** It is an opt-in routing behavior on `/build` and `/quote`, like the other Advanced pages. Not linked to `swap/quote-and-swap` because that page is hidden.
-**Alternatives considered:** A section in `swap/build/index.mdx` (rejected: it also applies to `/quote`, and the page is already long).
-**Migration notes:** When the default flips, update the Note, the parameter table, the V2 spec description and the `/quote` table row to `true`.
+**Rationale:** It is an opt-in routing behavior on `/build`, like the other Advanced pages. `/quote` is not public, so the page does not mention it (YY, 2026-12-10). `/order` gets no `dynamicSwap` param and the opt-out is not documented there: `/order` integrators should not change how the transaction is routed (YY, 2026-12-10).
+**Alternatives considered:** A section in `swap/build/index.mdx` (rejected: the page is already long, and the parsing note also applies to `/order`).
+**Migration notes:** When the default flips, update the Note, the parameter table, and the V2 spec description to `true`.
 
 ### [2026-11-13] The Ultra overview's canonical points to the Swap API overview
 **Status:** implemented

@@ -1,15 +1,15 @@
 ---
 title: "Dynamic Swap (Swap API)"
 sidebarTitle: "Dynamic Swap"
-description: "Let a Swap API route choose its split across venues onchain at execution time, with the dynamicSwap parameter"
-llmsDescription: "How Dynamic Swap works on Jupiter Swap API V2 and how to turn it on or off. A Dynamic Swap route step carries a small set of candidate venues instead of a fixed split. When the transaction executes, the Jupiter program re-quotes the candidates against live onchain state and keeps the quoted split unless another split of the same candidates pays more. Control it with the dynamicSwap query parameter (true or false) on GET /swap/v2/build and GET /swap/v2/quote; /swap and /swap-instructions build whatever the quote contains. dynamicSwap currently defaults to false (opt in) and will become the default for /order, /build and /quote; pass dynamicSwap=false to opt out. A Dynamic Swap step appears in routePlan with ammKey DynamicSwap11111111111111111111111111111112, label 'Dynamic Swap', and swapInfo.details.dynamicSwapV2.candidateSwapInfos listing the candidate venues. Before turning it on: parse quotes with a passthrough type so the details field does not break deserialisation, simulate for the compute unit limit because the step uses more compute units, and note that maxBytes excludes Dynamic Swap routes. Concentrated-liquidity and DLMM pools are never Dynamic Swap candidates."
+description: "Let a Swap API route choose its split across venues onchain at execution time, with dynamicSwap on /build"
+llmsDescription: "How Dynamic Swap works on Jupiter Swap API V2 and how to turn it on or off on /build. A Dynamic Swap route step carries a small set of candidate venues instead of a fixed split. When the transaction executes, the Jupiter program re-quotes the candidates against live onchain state and keeps the quoted split unless another split of the same candidates pays more. Control it with the dynamicSwap query parameter (true or false) on GET /swap/v2/build. dynamicSwap currently defaults to false (opt in) and will become the default on /order and /build; on /build, pass dynamicSwap=false to opt out. On /order, Jupiter decides whether to use Dynamic Swap. A Dynamic Swap step appears in routePlan with ammKey DynamicSwap11111111111111111111111111111112, label 'Dynamic Swap', and swapInfo.details.dynamicSwapV2.candidateSwapInfos listing the candidate venues. Before turning it on: parse routePlan with a passthrough type so the details field does not break deserialisation, simulate for the compute unit limit because the step uses more compute units, and note that maxBytes excludes Dynamic Swap routes. Concentrated-liquidity and DLMM pools are never Dynamic Swap candidates."
 ---
 
 <Note>
-Dynamic Swap will become the default on `/order`, `/build` and `/quote`. To keep today's behavior on `/build` and `/quote` after the change, pass `dynamicSwap=false`. The date will be announced in the [changelog](https://developers.jup.ag/changelog) ahead of the change.
+Dynamic Swap will become the default on `/order` and `/build`. To keep today's behavior on `/build` after the change, pass `dynamicSwap=false`. The date will be announced in the [changelog](https://developers.jup.ag/changelog) ahead of the change.
 </Note>
 
-Dynamic Swap lets part of a route choose its split across venues **onchain, when the transaction executes**, instead of fixing the split at quote time. It is already on in Jupiter's own apps. On `/build` and `/quote`, turn it on with `dynamicSwap=true`.
+Dynamic Swap lets part of a route choose its split across venues **onchain, when the transaction executes**, instead of fixing the split at quote time. It is already on in Jupiter's own apps. On `/build`, turn it on with `dynamicSwap=true`. On `/order`, Jupiter decides whether to use it.
 
 ## Turn on Dynamic Swap
 
@@ -40,11 +40,9 @@ console.log(`Dynamic Swap steps in route: ${dynamicSteps.length}`);
 
 Then assemble, simulate and send the transaction as in [Build](/swap/build). Not every route contains a Dynamic Swap step.
 
-On the quote and swap flow, pass `dynamicSwap=true` on `/quote`. `/swap` and `/swap-instructions` build whatever route the quote contains, so they take no extra parameter.
-
 | Parameter | Endpoints | Values | Default |
 |---|---|---|---|
-| `dynamicSwap` | `GET /swap/v2/build`, `GET /swap/v2/quote` | `true`, `false` | `false` today. Will become `true` |
+| `dynamicSwap` | `GET /swap/v2/build` | `true`, `false` | `false` today. Will become `true` |
 
 To opt out, pass `dynamicSwap=false`. The route then never contains a Dynamic Swap step.
 
@@ -103,7 +101,7 @@ If you show the route to users or log venues, read the labels from `candidateSwa
 
 ## Checklist before turning it on
 
-- **Parse quotes loosely.** The `details` field is not on every route step, so a strict quote type can fail on a Dynamic Swap step. Use a passthrough type (`Record<string, unknown>`, `serde_json::Value`) for fields you don't read, and pass `/quote` responses to `/swap` and `/swap-instructions` unchanged.
+- **Parse `routePlan` loosely.** The `details` field is not on every route step, so a strict type can fail on a Dynamic Swap step. Use a passthrough type (`Record<string, unknown>`, `serde_json::Value`) for fields you don't read. This applies to `/order` responses too.
 - **Simulate for the compute unit limit.** Re-quoting candidates onchain uses more compute units than a fixed split. On `/build`, simulate and set the limit as described in [Compute Units & Priority Fees](/swap/advanced/compute-units), and leave room for your own instructions.
 - **`maxBytes` excludes Dynamic Swap routes.** If you set `maxBytes`, the route never contains a Dynamic Swap step. See [Reduce Transaction Size](/swap/advanced/reduce-transaction-size).
 - **`maxAccounts` still applies.** The candidates' accounts count toward the route's account limit.

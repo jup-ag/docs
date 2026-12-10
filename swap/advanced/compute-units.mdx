@@ -1,7 +1,7 @@
 ---
 title: "Compute Units & Priority Fees"
 description: "Control compute unit limits and priority fee percentiles on /build"
-llmsDescription: "How to control compute units and priority fees for Jupiter Swap API V2 /build transactions. The /build response includes computeBudgetInstructions with only the compute unit price, not the limit. Integrators must simulate to determine the correct CU limit (pattern: build with max 1,400,000, simulate, set to 1.2x). Priority fee = CU price x CU limit. Use the computeUnitPricePercentile parameter to control the CU price: named levels 'medium' (25th), 'high' (50th), 'veryHigh' (75th), or an integer 0-10000 in basis points. Defaults to 50th percentile, or 90th in mode=fast."
+llmsDescription: "How to control compute units and priority fees for Jupiter Swap API V2 /build transactions. The /build response includes computeBudgetInstructions with only the compute unit price, not the limit. Integrators must simulate to determine the correct CU limit (pattern: build with max 1,400,000, simulate, set to 1.2x). Exception: when routePlan contains a Dynamic Swap step, set the CU limit to 1,400,000, because the onchain split can use different compute units than the simulation; this raises the priority fee. Priority fee = CU price x CU limit. Use the computeUnitPricePercentile parameter to control the CU price: named levels 'medium' (25th), 'high' (50th), 'veryHigh' (75th), or an integer 0-10000 in basis points. Defaults to 50th percentile, or 90th in mode=fast."
 ---
 
 The `/build` response includes `computeBudgetInstructions` with the **compute unit price** but not the **compute unit limit**. You need to simulate to determine the correct limit.
@@ -77,6 +77,10 @@ The [Build](/swap/build) code example demonstrates this in steps 4-5 (kit) with 
 <Warning>
   Setting the CU limit too tight causes transaction failures. Always use at least a 1.2x buffer over the simulated value.
 </Warning>
+
+### Routes with a Dynamic Swap step
+
+A [Dynamic Swap](/swap/advanced/dynamic-swap) step chooses its split onchain, so the compute units it uses at execution can differ from your simulation. When `routePlan` contains a Dynamic Swap step, set the CU limit to 1,400,000 instead of scaling the simulated value. Jupiter does the same for these routes on `/order`. The trade-off is a higher priority fee, since the fee scales with the limit.
 
 ## Related
 

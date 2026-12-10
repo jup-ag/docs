@@ -2,7 +2,7 @@
 title: "Dynamic Swap (Swap API)"
 sidebarTitle: "Dynamic Swap"
 description: "How Swap API routes choose their split across venues onchain at execution time, and how to opt out on /build"
-llmsDescription: "How Dynamic Swap works on Jupiter Swap API V2 and how to opt out on /build. Dynamic Swap is on by default on /order and /build. A Dynamic Swap route step carries a small set of candidate venues instead of a fixed split. When the transaction executes, the Jupiter program re-quotes the candidates against live onchain state and keeps the quoted split unless another split of the same candidates pays more. On GET /swap/v2/build, the dynamicSwap query parameter defaults to true; pass dynamicSwap=false to opt out. On /order, Jupiter decides whether to use Dynamic Swap and there is no parameter. A Dynamic Swap step appears in routePlan with ammKey DynamicSwap11111111111111111111111111111112, label 'Dynamic Swap', and swapInfo.details.dynamicSwapV2.candidateSwapInfos listing the candidate venues. Integration notes: parse routePlan with a passthrough type so the details field does not break deserialisation, simulate for the compute unit limit because the step uses more compute units, and note that maxBytes excludes Dynamic Swap routes. Concentrated-liquidity and DLMM pools are never Dynamic Swap candidates."
+llmsDescription: "How Dynamic Swap works on Jupiter Swap API V2 and how to opt out on /build. Dynamic Swap is on by default on /order and /build. A Dynamic Swap route step carries a small set of candidate venues instead of a fixed split. When the transaction executes, the Jupiter program re-quotes the candidates against live onchain state and keeps the quoted split unless another split of the same candidates pays more. On GET /swap/v2/build, the dynamicSwap query parameter defaults to true; pass dynamicSwap=false to opt out. On /order, Jupiter decides whether to use Dynamic Swap and there is no parameter. A Dynamic Swap step appears in routePlan with ammKey DynamicSwap11111111111111111111111111111112, label 'Dynamic Swap', and swapInfo.details.dynamicSwapV2.candidateSwapInfos listing the candidate venues. Integration notes: parse routePlan with a passthrough type so the details field does not break deserialisation, simulate for the compute unit limit because the step uses more compute units, and note that maxBytes excludes Dynamic Swap routes."
 ---
 
 Dynamic Swap lets part of a route choose its split across venues **onchain, when the transaction executes**, instead of fixing the split at quote time. It is on by default on `/order` and `/build`. Not every route contains a Dynamic Swap step: the route plan shows when one is used.
@@ -42,8 +42,6 @@ On `/order`, Jupiter decides whether to use Dynamic Swap. There is no parameter.
 A normal route step is fixed at quote time: the quote says "send 60% through pool A and 40% through pool B", and the transaction does exactly that. If pool A's price moves before the transaction lands, the swap still follows the old split.
 
 A Dynamic Swap step carries a small set of candidate venues (up to 4) instead of a fixed split. When the transaction executes, the Jupiter program re-quotes those candidates against live onchain state. It keeps the quoted split unless another split of the same candidates pays more.
-
-Concentrated-liquidity and DLMM pools are never Dynamic Swap candidates. They can still appear as ordinary steps in the same route.
 
 ## Benefits of Dynamic Swap
 

@@ -583,8 +583,8 @@ mark it as **unmaintained** rather than deprecated. The distinction matters:
 
 | Situation | Label |
 |-----------|-------|
-| API still works but a newer version exists (e.g. Trigger V1, Ultra V1, Metis V1) | **Unmaintained** |
-| API is being sunset or will stop working | **Deprecated** |
+| API still works but a newer version exists (e.g. Ultra V1, Metis V1) | **Unmaintained** |
+| API is being sunset or will stop working (e.g. Trigger V1) | **Deprecated** |
 | Endpoint removed or no longer functional | **Deprecated** |
 
 ### Steps for unmaintained pages
@@ -608,7 +608,8 @@ mark it as **unmaintained** rather than deprecated. The distinction matters:
 ### Currently unmaintained
 
 - **Swap V1** (Ultra + Metis) — replaced by Swap V2
-- **Trigger V1** — replaced by Trigger V2
+
+Trigger V1 moved from unmaintained to deprecated once its sunset was announced (BUILD-978).
 
 ---
 

@@ -2,11 +2,12 @@
 title: "Create Order (Trigger V1)"
 sidebarTitle: "Create Order"
 description: "Create a new trigger (limit) order specifying the token pair, amounts, and target price."
-llmsDescription: "UNMAINTAINED: POST /trigger/v1/createOrder builds a limit order transaction. Required params: inputMint, outputMint, maker, payer, makingAmount, takingAmount. Covers optional params (slippageBps, expiredAt, feeBps, feeAccount), response format, and how to sign and submit the transaction."
+llmsDescription: "DEPRECATED — use Trigger V2 instead, Trigger V1 is being sunset. POST /trigger/v1/createOrder builds a limit order transaction. Required params: inputMint, outputMint, maker, payer, makingAmount, takingAmount. Covers optional params (slippageBps, expiredAt, feeBps, feeAccount), response format, and how to sign and submit the transaction."
+deprecated: true
 ---
 
 <Warning>
-**Trigger V1** is no longer actively maintained and has been superseded by [Trigger V2](/trigger).
+**Trigger V1** is deprecated and being sunset. It has been superseded by [Trigger V2](/trigger) and only receives critical fixes. A date for when V1 stops accepting new orders will be announced.
 </Warning>
 
 The `POST /trigger/v1/createOrder` endpoint builds a transaction for a new limit order. You must provide `inputMint`, `outputMint`, `maker`, `payer`, `makingAmount`, and `takingAmount`. The endpoint returns a base64-encoded transaction that you sign and send to the network (either directly or via the `/execute` endpoint).

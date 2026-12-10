@@ -7,36 +7,6 @@ llmsDescription: "How Dynamic Swap works on Jupiter Swap API V2 and how to opt o
 
 Dynamic Swap lets part of a route choose its split across venues **onchain, when the transaction executes**, instead of fixing the split at quote time. It is on by default on `/order` and `/build`. Not every route contains a Dynamic Swap step: the route plan shows when one is used.
 
-## Opt out on /build
-
-On `/build`, `dynamicSwap` defaults to `true`. Pass `dynamicSwap=false` to get a route without a Dynamic Swap step:
-
-```typescript
-const params = new URLSearchParams({
-  inputMint: 'So11111111111111111111111111111111111111112', // SOL
-  outputMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
-  amount: '1000000000', // 1 SOL
-  taker: 'YOUR_WALLET_ADDRESS',
-  dynamicSwap: 'false',
-});
-
-const response = await fetch(`https://api.jup.ag/swap/v2/build?${params}`, {
-  headers: { 'x-api-key': process.env.JUPITER_API_KEY! },
-});
-if (!response.ok) {
-  throw new Error(`/build failed: ${response.status} ${await response.text()}`);
-}
-const build = await response.json();
-```
-
-Then assemble, simulate and send the transaction as in [Build](/swap/build).
-
-| Parameter | Endpoint | Values | Default |
-|---|---|---|---|
-| `dynamicSwap` | `GET /swap/v2/build` | `true`, `false` | `true` |
-
-On `/order`, Jupiter decides whether to use Dynamic Swap. There is no parameter.
-
 ## How Dynamic Swap works
 
 A normal route step is fixed at quote time: the quote says "send 60% through pool A and 40% through pool B", and the transaction does exactly that. If pool A's price moves before the transaction lands, the swap still follows the old split.
@@ -87,6 +57,36 @@ A Dynamic Swap step appears in `routePlan` with a fixed `ammKey` and label. The 
 | `swapInfo.details.maxSplitCandidates` | Maximum number of candidate venues |
 
 If you show the route to users or log venues, read the labels from `candidateSwapInfos`, not from `swapInfo.label`.
+
+## Opt out on /build
+
+On `/build`, `dynamicSwap` defaults to `true`. Pass `dynamicSwap=false` to get a route without a Dynamic Swap step:
+
+```typescript
+const params = new URLSearchParams({
+  inputMint: 'So11111111111111111111111111111111111111112', // SOL
+  outputMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
+  amount: '1000000000', // 1 SOL
+  taker: 'YOUR_WALLET_ADDRESS',
+  dynamicSwap: 'false',
+});
+
+const response = await fetch(`https://api.jup.ag/swap/v2/build?${params}`, {
+  headers: { 'x-api-key': process.env.JUPITER_API_KEY! },
+});
+if (!response.ok) {
+  throw new Error(`/build failed: ${response.status} ${await response.text()}`);
+}
+const build = await response.json();
+```
+
+Then assemble, simulate and send the transaction as in [Build](/swap/build).
+
+| Parameter | Endpoint | Values | Default |
+|---|---|---|---|
+| `dynamicSwap` | `GET /swap/v2/build` | `true`, `false` | `true` |
+
+On `/order`, Jupiter decides whether to use Dynamic Swap. There is no parameter.
 
 ## Integration notes
 

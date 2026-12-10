@@ -2,9 +2,10 @@
 openapi: /openapi-spec/trigger/v1/trigger.yaml post /cancelOrders
 title: "Cancel Orders"
 description: "Request for a base64-encoded unsigned trigger order cancellation transaction(s) to be used in POST /trigger/v1/execute"
-llmsDescription: "UNMAINTAINED: API reference for POST /trigger/v1/cancelOrders. Returns base64-encoded unsigned transactions to cancel multiple trigger orders in batches."
+llmsDescription: "DEPRECATED — use Trigger V2 instead, Trigger V1 is being sunset. API reference for POST /trigger/v1/cancelOrders. Returns base64-encoded unsigned transactions to cancel multiple trigger orders in batches."
+deprecated: true
 ---
 
 <Warning>
-**Trigger V1** is no longer actively maintained and has been superseded by [Trigger V2](/trigger).
+**Trigger V1** is deprecated and being sunset. It has been superseded by [Trigger V2](/api-reference/trigger/cancel-order) and only receives critical fixes. A date for when V1 stops accepting new orders will be announced.
 </Warning>

@@ -2,11 +2,12 @@
 title: "Execute Order (Trigger V1)"
 sidebarTitle: "Execute Order"
 description: "Submit a signed trigger order transaction for on-chain execution."
-llmsDescription: "UNMAINTAINED: POST /trigger/v1/execute submits a signed trigger order transaction for on-chain execution. Covers signing with web3.js v1, using the /execute endpoint, and sending the transaction yourself."
+llmsDescription: "DEPRECATED — use Trigger V2 instead, Trigger V1 is being sunset. POST /trigger/v1/execute submits a signed trigger order transaction for on-chain execution. Covers signing with web3.js v1, using the /execute endpoint, and sending the transaction yourself."
+deprecated: true
 ---
 
 <Warning>
-**Trigger V1** is no longer actively maintained and has been superseded by [Trigger V2](/trigger).
+**Trigger V1** is deprecated and being sunset. It has been superseded by [Trigger V2](/trigger) and only receives critical fixes. A date for when V1 stops accepting new orders will be announced.
 </Warning>
 
 After getting the order transaction, you can sign and send to the network yourself or use the Trigger API's `/execute` endpoint to do it for you.

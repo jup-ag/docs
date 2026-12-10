@@ -3,11 +3,12 @@ openapi: /openapi-spec/trigger/v1/trigger.yaml post /execute
 title: "Execute (Trigger V1 API)"
 sidebarTitle: "Execute"
 description: "Execute the signed transaction and get the execution status"
-llmsDescription: "UNMAINTAINED: API reference for POST /trigger/v1/execute. Submits a signed trigger order transaction and returns execution status. Requires requestId from /createOrder or /cancelOrder."
+llmsDescription: "DEPRECATED — use Trigger V2 instead, Trigger V1 is being sunset. API reference for POST /trigger/v1/execute. Submits a signed trigger order transaction and returns execution status. Requires requestId from /createOrder or /cancelOrder."
+deprecated: true
 ---
 
 <Warning>
-**Trigger V1** is no longer actively maintained and has been superseded by [Trigger V2](/trigger).
+**Trigger V1** is deprecated and being sunset. It has been superseded by [Trigger V2](/api-reference/trigger/create-order) and only receives critical fixes. A date for when V1 stops accepting new orders will be announced.
 </Warning>
 
 <Info>

@@ -2,11 +2,12 @@
 title: "Cancel Order (Trigger V1)"
 sidebarTitle: "Cancel Order"
 description: "Cancel an open trigger order and reclaim unfilled tokens."
-llmsDescription: "UNMAINTAINED: POST /trigger/v1/cancelOrder cancels a single open trigger order. POST /trigger/v1/cancelOrders cancels multiple orders in batched transactions (groups of 5). Both return unfilled tokens to the maker."
+llmsDescription: "DEPRECATED — use Trigger V2 instead, Trigger V1 is being sunset. POST /trigger/v1/cancelOrder cancels a single open trigger order. POST /trigger/v1/cancelOrders cancels multiple orders in batched transactions (groups of 5). Both return unfilled tokens to the maker."
+deprecated: true
 ---
 
 <Warning>
-**Trigger V1** is no longer actively maintained and has been superseded by [Trigger V2](/trigger).
+**Trigger V1** is deprecated and being sunset. It has been superseded by [Trigger V2](/trigger) and only receives critical fixes. A date for when V1 stops accepting new orders will be announced.
 </Warning>
 
 The `POST /trigger/v1/cancelOrder` endpoint cancels an open trigger order and returns any unfilled tokens to the maker. Use `/cancelOrders` to cancel multiple orders in batched transactions. You can retrieve order accounts to cancel via the `/getTriggerOrders` endpoint.

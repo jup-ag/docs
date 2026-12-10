@@ -41,7 +41,7 @@ On `/order`, Jupiter decides whether to use Dynamic Swap. There is no parameter.
 
 A normal route step is fixed at quote time: the quote says "send 60% through pool A and 40% through pool B", and the transaction does exactly that. If pool A's price moves before the transaction lands, the swap still follows the old split.
 
-A Dynamic Swap step carries a small set of candidate venues (up to 4) instead of a fixed split. When the transaction executes, the Jupiter program re-quotes those candidates against live onchain state. It keeps the quoted split unless another split of the same candidates pays more.
+A Dynamic Swap step carries a small set of candidate venues instead of a fixed split. When the transaction executes, the Jupiter program re-quotes those candidates against live onchain state. It keeps the quoted split unless another split of the same candidates pays more.
 
 ## Benefits of Dynamic Swap
 
@@ -65,12 +65,12 @@ A Dynamic Swap step appears in `routePlan` with a fixed `ammKey` and label. The 
     "details": {
       "dynamicSwapV2": {
         "candidateSwapInfos": [
-          { "ammKey": "...", "label": "HumidiFi", "outAmount": "..." },
-          { "ammKey": "...", "label": "Tessera V", "outAmount": "..." }
+          { "ammKey": "...", "label": "...", "outAmount": "..." },
+          { "ammKey": "...", "label": "...", "outAmount": "..." }
         ]
       },
-      "maxSplitQuoteCalls": 12,
-      "maxSplitCandidates": 4
+      "maxSplitQuoteCalls": ...,
+      "maxSplitCandidates": ...
     }
   },
   "percent": 100,

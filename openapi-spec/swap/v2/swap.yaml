@@ -518,6 +518,17 @@ paths:
             minimum: 1
             maximum: 64
           description: Maximum number of accounts for the swap route. Defaults to 64.
+        - name: dynamicSwap
+          in: query
+          schema:
+            type: boolean
+          description: |
+            Allow Dynamic Swap: a route step whose split across candidate venues is decided onchain at execution time, using live pool state. It never does worse than the quoted split.
+
+            - Defaults to `false`. Pass `true` to opt in. This will become the default; pass `false` to keep today's behavior.
+            - Uses more compute units than a fixed split. Simulate to set your compute unit limit.
+            - Not used when `maxBytes` is set.
+            - See [Dynamic Swap](/swap/advanced/dynamic-swap).
         - name: maxBytes
           in: query
           schema:

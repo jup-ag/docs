@@ -2,7 +2,7 @@
 title: "Advanced Swap Techniques"
 sidebarTitle: "Overview"
 description: "Advanced techniques for both /order and /build"
-llmsDescription: "Index of advanced techniques for Jupiter Swap API V2. Sub-pages cover: slippage estimation via RTSE (automatic on /order, opt-in on /build with slippageBps=rtse), gasless swaps (automatic and integrator payer on both /order and /build), compute unit estimation (/build), reducing transaction size (maxBytes byte budget, maxAccounts, removing no-op instructions), requesting Solana transaction v1 (transactionVersion on /build, maxSupportedTransactionVersion on /order), and reducing latency (fast mode on /build). Also notes that circular arbitrage routes are not supported and require the Metis binary."
+llmsDescription: "Index of advanced techniques for Jupiter Swap API V2. Sub-pages cover: slippage estimation via RTSE (automatic on /order, opt-in on /build with slippageBps=rtse), gasless swaps (automatic and integrator payer on both /order and /build), compute unit estimation (/build), reducing transaction size (maxBytes byte budget, maxAccounts, removing no-op instructions), requesting Solana transaction v1 (transactionVersion on /build, maxSupportedTransactionVersion on /order), Dynamic Swap (onchain split across candidate venues at execution time, on by default on /order and /build, opt out with dynamicSwap=false on /build), and reducing latency (fast mode on /build). Also notes that circular arbitrage routes are not supported and require the Metis binary."
 ---
 
 <CardGroup cols={2}>
@@ -15,11 +15,14 @@ llmsDescription: "Index of advanced techniques for Jupiter Swap API V2. Sub-page
   <Card title="Compute Units & Priority Fees" icon="microchip" href="/swap/advanced/compute-units">
     Control CU limits and priority fee percentiles on `/build`.
   </Card>
-  <Card title="Reduce Transaction Size" icon="compress" href="/swap/advanced/reduce-transaction-size">
-    Control account count and remove unnecessary instructions on `/build`.
-  </Card>
   <Card title="Transaction Versions" icon="layer-group" href="/swap/advanced/transaction-versions">
     Request Solana v1 transactions for larger routes without lookup tables.
+  </Card>
+  <Card title="Dynamic Swap" icon="shuffle" href="/swap/advanced/dynamic-swap">
+    Routes pick their split across venues onchain, at execution time. On by default; opt out on `/build`.
+  </Card>
+  <Card title="Reduce Transaction Size" icon="compress" href="/swap/advanced/reduce-transaction-size">
+    Control account count and remove unnecessary instructions on `/build`.
   </Card>
   <Card title="Reduce Latency" icon="bolt" href="/swap/advanced/reduce-latency">
     Get faster swap quotes with fast mode on `/build`.

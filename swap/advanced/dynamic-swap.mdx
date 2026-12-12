@@ -1,0 +1,103 @@
+---
+title: "Dynamic Swap (Swap API)"
+sidebarTitle: "Dynamic Swap"
+description: "How Swap API routes choose their split across venues onchain at execution time, and how to opt out on /build"
+llmsDescription: "How Dynamic Swap works on Jupiter Swap API V2 and how to opt out on /build. Dynamic Swap is on by default on /order and /build. A Dynamic Swap route step carries a small set of candidate venues instead of a fixed split. When the transaction executes, the Jupiter program re-quotes the candidates against live onchain state and keeps the quoted split unless another split of the same candidates pays more. On GET /swap/v2/build, the dynamicSwap query parameter defaults to true; pass dynamicSwap=false to opt out. On /order, Jupiter decides whether to use Dynamic Swap and there is no parameter. A Dynamic Swap step appears in routePlan with ammKey DynamicSwap11111111111111111111111111111112, label 'Dynamic Swap', and swapInfo.details.dynamicSwapV2.candidateSwapInfos listing the candidate venues. Integration notes: parse routePlan with a passthrough type so the details field does not break deserialisation, set the compute unit limit to 1,400,000 on routes with a Dynamic Swap step (as Jupiter does on /order) because the onchain split makes simulation an unreliable estimate, and note that maxBytes excludes Dynamic Swap routes."
+---
+
+Dynamic Swap lets part of a route choose its split across venues **onchain, when the transaction executes**, instead of fixing the split at quote time. It is on by default on `/order` and `/build`. Not every route contains a Dynamic Swap step: the route plan shows when one is used.
+
+## How Dynamic Swap works
+
+A normal route step is fixed at quote time: the quote says "send 60% through pool A and 40% through pool B", and the transaction does exactly that. If pool A's price moves before the transaction lands, the swap still follows the old split.
+
+A Dynamic Swap step carries a small set of candidate venues instead of a fixed split. When the transaction executes, the Jupiter program re-quotes those candidates against live onchain state. It keeps the quoted split unless another split of the same candidates pays more.
+
+## Benefits of Dynamic Swap
+
+- **Better fills when prices move.** The split is chosen against the state your transaction executes on, not the state at quote time.
+- **Fewer failed swaps from stale quotes.** If one candidate venue moves against the swap, volume shifts to the other candidates instead of the whole swap failing its slippage check.
+- **Less exposure to a single venue's price.** A venue whose price changes between quote and execution loses volume to the other candidates instead of setting the price for the whole step.
+
+## Recognise a Dynamic Swap step
+
+A Dynamic Swap step appears in `routePlan` with a fixed `ammKey` and label. The candidate venues are under `details`:
+
+```json
+{
+  "swapInfo": {
+    "ammKey": "DynamicSwap11111111111111111111111111111112",
+    "label": "Dynamic Swap",
+    "inputMint": "So11111111111111111111111111111111111111112",
+    "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmount": "1000000000",
+    "outAmount": "...",
+    "details": {
+      "dynamicSwapV2": {
+        "candidateSwapInfos": [
+          { "ammKey": "...", "label": "...", "outAmount": "..." },
+          { "ammKey": "...", "label": "...", "outAmount": "..." }
+        ]
+      },
+      "maxSplitQuoteCalls": ...,
+      "maxSplitCandidates": ...
+    }
+  },
+  "percent": 100,
+  "bps": 10000
+}
+```
+
+| Field | Description |
+|---|---|
+| `swapInfo.ammKey` | Always `DynamicSwap11111111111111111111111111111112`. Not a real account |
+| `swapInfo.label` | Always `Dynamic Swap` |
+| `swapInfo.details.dynamicSwapV2.candidateSwapInfos` | The candidate venues, each with `ammKey`, `label` and quoted `outAmount` |
+| `swapInfo.details.maxSplitQuoteCalls` | Maximum onchain quote calls the program makes to search for a better split |
+| `swapInfo.details.maxSplitCandidates` | Maximum number of candidate venues |
+
+If you show the route to users or log venues, read the labels from `candidateSwapInfos`, not from `swapInfo.label`.
+
+## Opt out on /build
+
+On `/build`, `dynamicSwap` defaults to `true`. Pass `dynamicSwap=false` to get a route without a Dynamic Swap step:
+
+```typescript
+const params = new URLSearchParams({
+  inputMint: 'So11111111111111111111111111111111111111112', // SOL
+  outputMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', // USDC
+  amount: '1000000000', // 1 SOL
+  taker: 'YOUR_WALLET_ADDRESS',
+  dynamicSwap: 'false',
+});
+
+const response = await fetch(`https://api.jup.ag/swap/v2/build?${params}`, {
+  headers: { 'x-api-key': process.env.JUPITER_API_KEY! },
+});
+if (!response.ok) {
+  throw new Error(`/build failed: ${response.status} ${await response.text()}`);
+}
+const build = await response.json();
+```
+
+Then assemble, simulate and send the transaction as in [Build](/swap/build).
+
+| Parameter | Endpoint | Values | Default |
+|---|---|---|---|
+| `dynamicSwap` | `GET /swap/v2/build` | `true`, `false` | `true` |
+
+On `/order`, Jupiter decides whether to use Dynamic Swap. There is no parameter.
+
+## Integration notes
+
+- **Parse `routePlan` loosely.** The `details` field is not on every route step, so a strict type can fail on a Dynamic Swap step. Use a passthrough type (`Record<string, unknown>`, `serde_json::Value`) for fields you don't read. This applies to `/order` responses too.
+- **Set the compute unit limit to 1,400,000.** The split is chosen onchain, so a simulation cannot predict the compute units the step uses. On `/build`, when `routePlan` contains a Dynamic Swap step, set the limit to 1,400,000 rather than scaling the simulated value, as Jupiter does on `/order`. See [Compute Units & Priority Fees](/swap/advanced/compute-units).
+- **`maxBytes` excludes Dynamic Swap routes.** If you set `maxBytes`, the route never contains a Dynamic Swap step. See [Reduce Transaction Size](/swap/advanced/reduce-transaction-size).
+- **`maxAccounts` still applies.** The candidates' accounts count toward the route's account limit.
+
+## Related
+
+- [Build](/swap/build): assemble a transaction from `/build`
+- [Compute Units & Priority Fees](/swap/advanced/compute-units): simulate for the compute unit limit
+- [Reduce Transaction Size](/swap/advanced/reduce-transaction-size): `maxBytes` and `maxAccounts`
+- [Build API reference](/api-reference/swap/build): every `/build` parameter

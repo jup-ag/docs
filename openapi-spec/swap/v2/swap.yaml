@@ -587,6 +587,18 @@ paths:
             The Solana transaction version to build for, `"0"` or `"1"`. Defaults to `"0"`.
             `"1"` returns v1 instructions: `computeBudgetInstructions` is empty and `addressesByLookupTableAddress` is `{}` (v1 inlines accounts, no lookup tables). Set the compute budget, including the returned `computeUnitPrice`, on the message config. Build with a v1-capable SDK (`@solana/kit` v8 or later).
           example: "1"
+        - name: attestFlow
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["true", "false"]
+          description: |
+            Only applies to organizations enabled for attested swap instructions. Ignored for every other organization and for `transactionVersion=0`.
+            - For an enabled organization, `transactionVersion=1` requests return an attested swap instruction by default (`route_with_attestation` or `shared_accounts_route_with_attestation`). Pass `false` to opt out.
+            - Jupiter may still return a non-attested instruction, for example on ExactOut swaps.
+            - The attestation signs the instruction data (except `slippage_bps`) and the user, mint and fee accounts. If you change any of them, or the transaction lands after the attestation expires, the swap still executes, but without the attestation.
+          example: "false"
       responses:
         "200":
           description: Quote with raw swap instructions

@@ -75,7 +75,7 @@ components:
           description: USD value of this step
         candidateSwaps:
           type: array
-          description: "`/order` only, on a [Dynamic Swap (JIT)](/swap/advanced/dynamic-swap) step (`ammKey` `DynamicSwap11111111111111111111111111111112`). The candidate venues the split is chosen from onchain."
+          description: "Only on a [Dynamic Swap (JIT)](/swap/advanced/dynamic-swap) step (`ammKey` `DynamicSwap11111111111111111111111111111112`). The candidate venues the split is chosen from onchain. `outAmount` and `bps` are from the quote: `bps` is the candidate's share of the quoted split, `0` if the quote did not use it."
           items:
             type: object
             properties:

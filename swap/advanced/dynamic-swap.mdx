@@ -2,7 +2,7 @@
 title: "Swap API Dynamic Swap (JIT)"
 sidebarTitle: "Dynamic Swap (JIT)"
 description: "Dynamic Swap (JIT): how Swap API routes choose their split across venues onchain at execution time, and how to opt out on /build"
-llmsDescription: "How Dynamic Swap, also known as JIT routing, works on Jupiter Swap API V2 and how to opt out on /build. Dynamic Swap is on by default on /order and /build. A Dynamic Swap route step carries a small set of candidate venues instead of a fixed split. When the transaction executes, the Jupiter program re-quotes the candidates against live onchain state and keeps the quoted split unless another split of the same candidates pays more. On GET /swap/v2/build, the dynamicSwap query parameter defaults to true; pass dynamicSwap=false to opt out. On /order, Jupiter decides whether to use Dynamic Swap and there is no parameter. A Dynamic Swap step appears in routePlan with ammKey DynamicSwap11111111111111111111111111111112, label 'Dynamic Swap'. On /order the step also has candidateSwaps listing the candidate venues (ammKey, label, outAmount, bps); /build does not return the candidates. Integration notes: the Dynamic Swap ammKey is not a real account, so skip it when looking up pools; set the compute unit limit to 1,400,000 on routes with a Dynamic Swap step (as Jupiter does on /order) because the onchain split makes simulation an unreliable estimate, and note that maxBytes excludes Dynamic Swap routes."
+llmsDescription: "How Dynamic Swap, also known as JIT routing, works on Jupiter Swap API V2 and how to opt out on /build. Dynamic Swap is on by default on /order and /build. A Dynamic Swap route step carries a small set of candidate venues instead of a fixed split. When the transaction executes, the Jupiter program re-quotes the candidates against live onchain state and keeps the quoted split unless another split of the same candidates pays more. On GET /swap/v2/build, the dynamicSwap query parameter defaults to true; pass dynamicSwap=false to opt out. On /order, Jupiter decides whether to use Dynamic Swap and there is no parameter. A Dynamic Swap step appears in routePlan with ammKey DynamicSwap11111111111111111111111111111112, label 'Dynamic Swap'. The step lists its candidate venues in candidateSwaps (ammKey, label, quoted outAmount, and bps: share of the quoted split, 0 if unused); the executed split is chosen onchain. Integration notes: the Dynamic Swap ammKey is not a real account, so skip it when looking up pools; set the compute unit limit to 1,400,000 on routes with a Dynamic Swap step (as Jupiter does on /order) because the onchain split makes simulation an unreliable estimate, and note that maxBytes excludes Dynamic Swap routes."
 ---
 
 Dynamic Swap (JIT) lets part of a route choose its split across venues **onchain, when the transaction executes**, instead of fixing the split at quote time. It is on by default on `/order` and `/build`. Not every route contains a Dynamic Swap step: the route plan shows when one is used.
@@ -21,7 +21,7 @@ A Dynamic Swap step carries a small set of candidate venues instead of a fixed s
 
 ## Recognise a Dynamic Swap step
 
-A Dynamic Swap step appears in `routePlan` with a fixed `ammKey` and label:
+A Dynamic Swap step appears in `routePlan` with a fixed `ammKey` and label, and lists its candidate venues in `candidateSwaps`:
 
 ```json
 {
@@ -33,8 +33,12 @@ A Dynamic Swap step appears in `routePlan` with a fixed `ammKey` and label:
     "inputMint": "So11111111111111111111111111111111111111112",
     "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "inAmount": "1000000000",
-    "outAmount": "57745006"
-  }
+    "outAmount": "57761379"
+  },
+  "candidateSwaps": [
+    { "ammKey": "8FnX3xo2yYw3EUE6w3nQA4GfXGS9wpK6oj3veJpbFzLo", "label": "BisonFi", "outAmount": "57761379", "bps": 10000 },
+    { "ammKey": "GMCJvYGf5Ex2ARiMquaBDqU6iKM8uiEQkB8jCnoNfHpC", "label": "GoonFi V2", "outAmount": "57751402", "bps": 0 }
+  ]
 }
 ```
 
@@ -42,9 +46,9 @@ A Dynamic Swap step appears in `routePlan` with a fixed `ammKey` and label:
 |---|---|
 | `swapInfo.ammKey` | Always `DynamicSwap11111111111111111111111111111112`. Not a real account |
 | `swapInfo.label` | Always `Dynamic Swap` |
-| `candidateSwaps` | `/order` only. The candidate venues, each with `ammKey`, `label`, quoted `outAmount` and `bps` |
+| `candidateSwaps` | The candidate venues, each with `ammKey`, `label`, quoted `outAmount` and `bps`. `bps` is the candidate's share of the quoted split, `0` if the quote did not use it. The split that executes is chosen onchain |
 
-`/build` does not return the candidate venues. If you show the route to users or log venues, show the step as "Dynamic Swap" on `/build`, and read the labels from `candidateSwaps` on `/order`.
+If you show the route to users or log venues, read the labels from `candidateSwaps`, not from `swapInfo.label`.
 
 ## Opt out on /build
 

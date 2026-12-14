@@ -75,7 +75,7 @@ components:
           description: USD value of this step
         candidateSwaps:
           type: array
-          description: "`/order` only, on a [Dynamic Swap](/swap/advanced/dynamic-swap) step (`ammKey` `DynamicSwap11111111111111111111111111111112`). The candidate venues the split is chosen from onchain."
+          description: "`/order` only, on a [Dynamic Swap (JIT)](/swap/advanced/dynamic-swap) step (`ammKey` `DynamicSwap11111111111111111111111111111112`). The candidate venues the split is chosen from onchain."
           items:
             type: object
             properties:
@@ -537,12 +537,12 @@ paths:
           schema:
             type: boolean
           description: |
-            Allow Dynamic Swap: a route step whose split across candidate venues is decided onchain at execution time, using live pool state.
+            Allow Dynamic Swap (JIT): a route step whose split across candidate venues is decided onchain at execution time, using live pool state.
 
             - Defaults to `true`. Pass `false` to opt out.
             - On routes with a Dynamic Swap step, set the compute unit limit to 1,400,000 rather than scaling a simulation. See [Compute Units](/swap/advanced/compute-units).
             - Not used when `maxBytes` is set.
-            - See [Dynamic Swap](/swap/advanced/dynamic-swap).
+            - See [Dynamic Swap (JIT)](/swap/advanced/dynamic-swap).
         - name: maxBytes
           in: query
           schema:

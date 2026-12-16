@@ -205,6 +205,13 @@ Documented on `swap/advanced/reduce-transaction-size.mdx` (led with `maxBytes`, 
 
 ---
 
+## Attested swap instructions per org (SPOT-364, swap-api #480)
+
+- [2026-12-13] **`attestFlow` on `/swap/v2/build` and `/swap/v2/quote` is per org.** Only orgs in swap-api's `ATTEST_FLOW_ORG_IDS` (`src/lib/metis/attestFlowOrgs.ts`) get attested instructions, and only with `transactionVersion=1`. It is on by default for them, and `attestFlow=false` opts out. Other orgs' `attestFlow=true` is ignored. `/swap/v2/order` is separate: it attests globally (`ATTEST_FLOW_PORTION`) with `maxSupportedTransactionVersion=1`. The list ships empty; orgs are added as they agree a switch-on date (SPOT-314).
+- [2026-12-13] **The flow type in the attestation comes from Metis's whitelist, not from swap-api's list.** Metis signs WhitelistedIntegrators for orgs in jupiter-core-rs `.charts/metis/files/whitelisted_integrators.json` (51 orgs on 2026-12-13), and PaidApi or FreeApi for the rest, from the gateway org and tier headers (`request_origin`, `jupiter-swap-api/src/bin/metis-binary.rs`). Prop AMMs price by that type (e.g. GoonFi's `TraderType`). So an org switched on in swap-api but missing from Metis's whitelist still gets attested instructions, tagged as paid or free API. A caller can't claim a tier it doesn't have: the tier comes from gateway headers and is covered by the signature.
+- [2026-12-13] **`/swap/v2/swap` and `/swap/v2/swap-instructions` follow the quote.** They pass the caller's `quoteResponse` (which carries `attestFlow`) to Metis unchanged, so they don't enforce the org list. `/swap/v1/*` goes straight to Metis (gateway `swap` route), and Metis accepts `attestFlow` as a query param there (jupiter-core-rs `jupiter-swap-api/src/api.rs`). The v1 spec does not document it.
+- [2026-12-13] **An invalid attestation never fails the swap.** If the attestation expired or the signed data was changed, the program runs the swap as Binary (jupiter-aggregator-program `programs/jupiter/src/flow.rs` `from_attestation`, `a4bf44a`). The signature covers all instruction data except `slippage_bps`, plus the user, mint and fee accounts. It expires at the quote slot + 160 (jupiter-core-rs `EXPIRY_SLOT_OFFSET`).
+
 # Tokens API
 
 ## Undocumented Behavior

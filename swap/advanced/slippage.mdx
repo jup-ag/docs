@@ -1,7 +1,7 @@
 ---
 title: "Slippage Estimation"
-description: "Use RTSE for optimal slippage on Meta-Aggregator and Router"
-llmsDescription: "How to use Jupiter's Real-Time Slippage Estimator (RTSE) on both the Meta-Aggregator (/order) and Router (/build) paths. On the Meta-Aggregator, RTSE is applied automatically at order time. On the Router, pass slippageBps=rtse to opt in. RTSE uses heuristics (token categories, historical and real-time slippage data), algorithms (EMA), and real-time failure rate monitoring to estimate optimal slippage. Covers when to use RTSE vs a fixed slippageBps value."
+description: "Use RTSE for optimal slippage on Meta-Aggregator and Router, and per-hop slippage on Router"
+llmsDescription: "How to use Jupiter's Real-Time Slippage Estimator (RTSE) on both the Meta-Aggregator (/order) and Router (/build) paths. On the Meta-Aggregator, RTSE is applied automatically at order time. On the Router, pass slippageBps=rtse to opt in. RTSE uses heuristics (token categories, historical and real-time slippage data), algorithms (EMA), and real-time failure rate monitoring to estimate optimal slippage. Covers when to use RTSE vs a fixed slippageBps value, and per-hop slippage on /build (perHopSlippage=solana:auto holds SOL-stablecoin hops of a multi-hop route to their own quote, currently 80 bps; routePlan steps return hopSlippageBps; failures use SlippageToleranceExceeded with the log \"Hop slippage exceeded\")."
 ---
 
 Slippage is the difference between the quoted output amount and what you actually receive. It depends on token pair volatility, trade size relative to pool liquidity, and time between quoting and execution.
@@ -53,6 +53,44 @@ The estimated slippage is reflected in `otherAmountThreshold` in the response.
 - You want to accept more slippage to improve success rate, e.g. trading memecoins or exiting a position as quickly as possible
 - You are building a UI that lets users set their own slippage
 - You need deterministic behaviour for testing or simulation
+
+## Per-hop slippage on `/build`
+
+`slippageBps` checks only the route's final output. On a multi-hop route with a wide `slippageBps` (a memecoin swap at 15%, for example), one hop can lose far more than it should while the route's total output still clears the threshold. Per-hop slippage also holds each covered hop to its own quoted output.
+
+Pass `perHopSlippage=solana:auto` to `/build`:
+
+```
+GET https://api.jup.ag/swap/v2/build?inputMint=<TOKEN_MINT>&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&taker=<WALLET>&slippageBps=1500&perHopSlippage=solana:auto
+```
+
+On a route `TOKEN → SOL → USDC`, the `SOL → USDC` hop must land within 80 bps of its quote. The `TOKEN → SOL` hop and the route as a whole stay under `slippageBps=1500`.
+
+### Values
+
+| `perHopSlippage` | Result |
+|---|---|
+| (omitted) | Off. Only `slippageBps` is checked. |
+| `solana:auto` | Hops between SOL and a stablecoin are held to Jupiter's limit, currently 80 bps. |
+| Anything else | `400`. This includes other categories (`lst:auto`), custom limits (`solana:20`), a bare `solana`, and `true`. |
+
+The value is a comma-separated list of `category:auto` entries and is case-insensitive. `auto` means Jupiter sets the limit, which may change. Only `solana` is supported today. If you need another category or your own limit, contact us.
+
+### Which hops are checked
+
+- Each hop takes the category of the riskier of its two tokens. `solana:auto` covers hops between SOL and a stablecoin. A hop that involves a liquid staking token, a bluechip or any other token has its own category and is not checked.
+- Single-hop routes are not checked: `slippageBps` already covers them.
+- Each step in `routePlan` returns the limit applied as `hopSlippageBps`. `10000` means the step is not checked. The field is absent when no step is checked.
+
+### Failed swaps
+
+A hop that exceeds its limit fails with the same error as `slippageBps`: `SlippageToleranceExceeded` (`6001`, `0x1771`). The program log `Hop slippage exceeded` tells the two apart. Request a new quote and retry.
+
+### Instruction data
+
+Per-hop slippage appends the hop limits after the swap instruction's arguments (after the attestation on attested instructions). Decoders that require the exact IDL layout must allow trailing bytes. `maxBytes` accounts for the extra data.
+
+`/order` does not take `perHopSlippage`.
 
 ## Related
 

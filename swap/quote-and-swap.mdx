@@ -167,7 +167,7 @@ Both endpoints return JSON of the form `{ "error": "<message>" }`. Status codes:
 
 ### Tip receivers
 
-The tip recipient is randomly selected per request from a fixed allowlist of Jupiter authorities. You cannot choose the receiver. Multiple recipients exist to spread writable-account contention during landing. Same allowlist as [`/submit`](/transaction/submit).
+The tip recipient is randomly selected per request from a fixed allowlist of Jupiter authorities. You cannot choose the receiver. Multiple recipients exist to spread writable-account contention during landing. A tip is not needed to [land through Jupiter](/transaction/submit).
 
 ## Quote then swap
 
@@ -274,7 +274,7 @@ console.log(`https://solscan.io/tx/${signature}`);
 ```
 </CodeGroup>
 
-The `/swap` response also returns `lastValidBlockHeight`, `prioritizationFeeLamports`, and `computeUnitPrice` (see the response table above). Confirm the landed signature against `lastValidBlockHeight` using your usual confirmation logic, or hand the signed transaction to [`/submit`](/transaction/submit) instead of `sendTransaction` for Jupiter's managed landing pipeline.
+The `/swap` response also returns `lastValidBlockHeight`, `prioritizationFeeLamports`, and `computeUnitPrice` (see the response table above). Confirm the landed signature against `lastValidBlockHeight` using your usual confirmation logic, or send the signed transaction with [`sendTransaction` on `solana.mainnet.jup.ag`](/transaction/submit) to land it through Jupiter's transaction landing infrastructure.
 
 ## Quote then swap-instructions
 
@@ -286,10 +286,10 @@ Call `/swap-instructions` instead when you need to assemble the transaction your
 - **`platformFeeBps` requires `feeAccount`.** If `/quote` is called with `platformFeeBps`, the swap call must include the matching `feeAccount`. Otherwise the server rejects with `400`.
 - **wSOL rent goes to `taker`, not `payer`.** When `wrapAndUnwrapSol=true`, `cleanupInstruction` is a plain `CloseAccount` whose rent destination is the wSOL TA owner: the `taker`. No compensating SOL transfer is appended. This matches `/build`; `/order` is the only path that compensates `payer`. Add your own transfer if you need the rent elsewhere.
 - **`dexes` and `excludeDexes` are mutually exclusive.** Sending both returns `400`.
-- **No `/execute` for this flow.** `/execute` is `/order`-only. It validates a cached transaction by `requestId`, which this flow does not return. Submit via your own RPC or [`/submit`](/transaction/submit).
+- **No `/execute` for this flow.** `/execute` is `/order`-only. It validates a cached transaction by `requestId`, which this flow does not return. Send via your own RPC or [`sendTransaction` on `solana.mainnet.jup.ag`](/transaction/submit).
 
 ## Related
 
 - [Order & Execute](/swap/order-and-execute): the managed swap flow (`/order` + `/execute`)
 - [Build](/swap/build): raw instructions in a single call, no separate quote step
-- [`/submit`](/transaction/submit): Jupiter transaction landing endpoint
+- [Transaction Submission](/transaction/submit): send through Jupiter's transaction landing with `sendTransaction` on `solana.mainnet.jup.ag`

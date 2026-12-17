@@ -688,6 +688,17 @@ Jupiter Forecast is a new in-house primitive: native Solana binary prediction ma
 
 ## Architecture
 
+- [2026-12-17] **Beam is being retired; external transaction submission moved to `sendTransaction` on `https://solana.mainnet.jup.ag` (tx-relay). The `tx.jup.ag` / `/tx/v1/submit` entries below describe the old path.** Source: lu's #jupiverse-engineering thread (2026-12-15), `jup-ag/tx-relay` README, `jup-ag/solana-rpc-proxy` `docs/rpc-methods.md`. Live-verified 2026-12-17 (scripts `~/Dev/jup-workbench/txrelay/`, wallet `8gs8…p82n`) (BUILD-984):
+  - No Jupiter tip. Legacy, v0 and v1 all landed without one, including `/build` swaps without `tipAmount` (`/build` returns `tipInstruction: null` then). lu: regular rate-limit buckets, no tip revenue.
+  - **No preflight, by design.** tx-relay ignores every option except `encoding` and `jitoOnly` and forwards with `skipPreflight`. A failing transaction still lands and pays its fee, even with an explicit `skipPreflight: false` (`4Zm9HUvaFD1MSoUqCmZbUCiDTXXhqpF2o2P9ZCYYbGbrZziYXtwEwwry5RC6kEjNXEm2fqx6ZerYF55y9HsN6k3m`). `maxRetries`, `swqosOnly` are ignored silently.
+  - Encoding defaults to **base58** (tx.jup.ag defaulted to base64). Base64 without `encoding` → `-32602 invalid base58`.
+  - `solana.mainnet.jup.ag` is a full RPC proxy (54 methods + DAS + WebSocket), not send-only. Only `sendTransaction` goes to tx-relay (Triton as fallback when tx-relay is ejected); `simulateTransaction` goes to Triton. `sendBundle` → `-32601` externally (in-cluster only).
+  - Errors: invalid key → HTTP 401 `{"code":401,"message":"Unauthorized"}`; a key without access → HTTP 403 `API key does not have access to this endpoint` (Thibault hit it; fixed in the key's Manage Permissions). The permission's UI label lives in the platform DB (endpoint registry), not in code, so docs name the host instead. Keyless works today (5000 req / 300 s per IP) but docs say an API key is required (lu).
+  - `jitoOnly: true` is real (`"x"` → `-32602 jitoOnly must be a boolean`), but a Jito-only transaction still goes to the searchers at once, so a landing does not prove the Jito path. Not documented externally.
+  - **Every transaction goes to searchers first** (arber hub `backrun/jupiter` + searcher RPC), then Triton after `RPC_DELAY_MS` (100 ms in prod). So the docs make no MEV-protection or "private until it lands" claim for this path.
+  - Swap API V2 `/execute` stopped using Beam in `swap-api-v1.6.0` (swap-api #467). ultra-api (Ultra V1, Squads multisig) still sends through Beam as of 2026-12-17.
+  - The old kit examples called `rpc.confirmTransaction`, which `@solana/kit` has no such RPC method for; the rewritten examples poll `getSignatureStatuses` against `lastValidBlockHeight`.
+
 - [2026-04-06] `POST api.jup.ag/tx/v1/submit` accepts any signed Solana transaction with a SOL tip (min 1M lamports / 0.001 SOL) to one of 16 Jupiter V6 program authorities.
 - [2026-04-06] `/submit` is for `/build` transactions and non-Jupiter transactions. `/execute` is exclusively for `/order` (meta-aggregator flow) transactions. Different fee models: tips vs swap fees.
 - [2026-04-07] `/submit` is now public. API path is `api.jup.ag/tx/v1/submit` (deliberately outside the `/swap/v2/` namespace since it accepts any transaction). Docs page at `/transaction/submit`.

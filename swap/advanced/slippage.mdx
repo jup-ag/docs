@@ -1,7 +1,7 @@
 ---
 title: "Slippage Estimation"
 description: "Use RTSE for optimal slippage on Meta-Aggregator and Router, and per-hop slippage on Router"
-llmsDescription: "How to use Jupiter's Real-Time Slippage Estimator (RTSE) on both the Meta-Aggregator (/order) and Router (/build) paths. On the Meta-Aggregator, RTSE is applied automatically at order time. On the Router, pass slippageBps=rtse to opt in. RTSE uses heuristics (token categories, historical and real-time slippage data), algorithms (EMA), and real-time failure rate monitoring to estimate optimal slippage. Covers when to use RTSE vs a fixed slippageBps value, and per-hop slippage on /build (perHopSlippage=solana:auto holds SOL-stablecoin hops of a multi-hop route to their own quote, currently 80 bps; routePlan steps return hopSlippageBps; failures use SlippageToleranceExceeded with the log \"Hop slippage exceeded\")."
+llmsDescription: "How to use Jupiter's Real-Time Slippage Estimator (RTSE) on both the Meta-Aggregator (/order) and Router (/build) paths. On the Meta-Aggregator, RTSE is applied automatically at order time. On the Router, pass slippageBps=rtse to opt in. RTSE uses heuristics (token categories, historical and real-time slippage data), algorithms (EMA), and real-time failure rate monitoring to estimate optimal slippage. Covers when to use RTSE vs a fixed slippageBps value, and per-hop slippage on /build (perHopSlippage=solana:auto holds SOL-stablecoin hops of a multi-hop route to their own quote, with a limit Jupiter sets; routePlan steps return the applied limit as hopSlippageBps; failures use SlippageToleranceExceeded with the log \"Hop slippage exceeded\")."
 ---
 
 Slippage is the difference between the quoted output amount and what you actually receive. It depends on token pair volatility, trade size relative to pool liquidity, and time between quoting and execution.
@@ -64,17 +64,17 @@ Pass `perHopSlippage=solana:auto` to `/build`:
 GET https://api.jup.ag/swap/v2/build?inputMint=<TOKEN_MINT>&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&taker=<WALLET>&slippageBps=1500&perHopSlippage=solana:auto
 ```
 
-On a route `TOKEN → SOL → USDC`, the `SOL → USDC` hop must land within 80 bps of its quote. The `TOKEN → SOL` hop and the route as a whole stay under `slippageBps=1500`.
+On a route `TOKEN → SOL → USDC`, the `SOL → USDC` hop must land within Jupiter's limit for SOL-stablecoin hops, which is much tighter than 15%. The `TOKEN → SOL` hop and the route as a whole stay under `slippageBps=1500`.
 
 ### Values
 
 | `perHopSlippage` | Result |
 |---|---|
 | (omitted) | Off. Only `slippageBps` is checked. |
-| `solana:auto` | Hops between SOL and a stablecoin are held to Jupiter's limit, currently 80 bps. |
+| `solana:auto` | Hops between SOL and a stablecoin are held to Jupiter's limit. |
 | Anything else | `400`. This includes other categories (`lst:auto`), custom limits (`solana:20`), a bare `solana`, and `true`. |
 
-The value is a comma-separated list of `category:auto` entries and is case-insensitive. `auto` means Jupiter sets the limit, which may change. Only `solana` is supported today. If you need another category or your own limit, contact us.
+The value is a comma-separated list of `category:auto` entries and is case-insensitive. `auto` means Jupiter sets the limit, which can change over time, so don't hardcode it. Read the limit applied to each hop from `hopSlippageBps` in the response. Only `solana` is supported today. If you need another category or your own limit, contact us.
 
 ### Which hops are checked
 

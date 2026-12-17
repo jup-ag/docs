@@ -84,17 +84,18 @@ Only `solana:auto` is supported today. Every other category returns `400` for no
 
 - A hop takes the category of the riskier of its two tokens. `stable` is the least risky and `default` the most. SOL → USDC is a `solana` hop, and TOKEN → SOL is a `default` hop.
 - Hops whose category is not in your list are not checked.
+- Each hop is checked on its own rate. If an earlier hop comes in short, the next hop is held to its quoted rate on what it actually received, so the earlier shortfall doesn't count against it. If it receives more than quoted, it only has to output its quoted amount.
 - Single-hop routes are not checked: `slippageBps` already covers them.
 - The limits can change over time, so don't hardcode them. Each step in `routePlan` returns the limit applied as `hopSlippageBps`. `10000` means the step is not checked. The field is absent when no step is checked.
 - Custom limits (`solana:20`) are not supported yet and return `400`, as do a bare category name (`solana`) and `true`. Omit `perHopSlippage` to turn the check off.
 
 ### Failed swaps
 
-A hop that exceeds its limit fails with the same error as `slippageBps`: `SlippageToleranceExceeded` (`6001`, `0x1771`). The program log `Hop slippage exceeded` tells the two apart. Request a new quote and retry.
+A hop that exceeds its limit fails with the same error as `slippageBps`: `SlippageToleranceExceeded` (`6001`, `0x1771`). The program log tells the two apart and names the failed step, for example `Hop slippage exceeded: hop_index: 4, min_out_amount: 1225120000, out_amount: 1224996500`. `hop_index` is the step's position in `routePlan`, counting from 0. Request a new quote and retry.
 
 ### Instruction data
 
-Per-hop slippage appends the hop limits after the swap instruction's arguments (after the attestation on attested instructions). Decoders that require the exact IDL layout must allow trailing bytes. `maxBytes` accounts for the extra data.
+Per-hop slippage appends the hop limits after the swap instruction's arguments (after the attestation on attested instructions). The data is 4 bytes plus 10 bytes for every step in `routePlan`, checked or not. Decoders that require the exact IDL layout must allow trailing bytes. `maxBytes` accounts for the extra data.
 
 `/order` does not take `perHopSlippage`.
 

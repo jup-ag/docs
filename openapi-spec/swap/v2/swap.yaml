@@ -554,7 +554,8 @@ paths:
           description: |
             Hold each hop of a multi-hop route to its own quote, not only the route's final output. Off when omitted.
 
-            - Comma-separated `category:auto` entries, case-insensitive. `auto` means Jupiter sets the limit. Only `solana:auto` is supported today: hops between SOL and a stablecoin. Jupiter sets the limit and may change it; read the applied value from `hopSlippageBps`. Any other value returns `400`.
+            - Comma-separated `category:auto` entries, case-insensitive. `auto` means Jupiter sets the limit. Categories: `stable`, `solana`, `lst`, `bluechip`, `default`. A hop takes the category of the riskier of its two tokens. Jupiter sets the limit and may change it; read the applied value from `hopSlippageBps`.
+            - **Only `solana:auto` is supported today** (hops between SOL and a stablecoin). Other categories, custom limits (`solana:20`) and any other value return `400`.
             - Hops of other categories and single-hop routes are not checked. Each `routePlan` step returns the limit applied as `hopSlippageBps`.
             - A hop over its limit fails with `SlippageToleranceExceeded` (`6001`, `0x1771`), the same error as `slippageBps`. The program log `Hop slippage exceeded` tells them apart.
             - Appends data after the swap instruction's arguments: decoders that require the exact IDL layout must allow trailing bytes.

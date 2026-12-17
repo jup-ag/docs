@@ -604,7 +604,7 @@ Pass `transactionVersion=1` to build a [Solana v1 transaction](/swap/advanced/tr
 
 ### 5. Sign and send
 
-Sign the transaction with your wallet and send it via your own RPC, or through Jupiter's transaction landing infrastructure with [`sendTransaction` on `solana.mainnet.jup.ag`](/transaction/submit). No tip is required. That endpoint does not run preflight, so simulate first.
+Sign the transaction and send it through your own RPC, or through [`solana.mainnet.jup.ag`](/transaction/submit), which lands it via Jupiter's infrastructure. No tip needed. That endpoint skips preflight, so simulate first, as the examples above do.
 
 <Note>
 `/build` transactions cannot use `/execute`.

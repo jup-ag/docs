@@ -1,10 +1,10 @@
 ---
 title: "Transaction Submission"
 description: "Send signed Solana transactions through Jupiter's transaction landing infrastructure with sendTransaction on solana.mainnet.jup.ag"
-llmsDescription: "How to send signed Solana transactions through Jupiter's transaction landing infrastructure using the standard Solana JSON-RPC sendTransaction method on https://solana.mainnet.jup.ag, authenticated with a Jupiter API key in the x-api-key header. No Jupiter tip is required. Accepts legacy, v0 and v1 transactions (base58 by default, or encoding base64). The endpoint does not run preflight: a transaction that fails still lands onchain and pays its fee, so simulate with simulateTransaction first. The same endpoint also serves standard read methods such as getLatestBlockhash, simulateTransaction and getSignatureStatuses. Includes complete /build examples for @solana/kit and @solana/web3.js, the error responses (401 invalid key, 403 key without access, -32602 invalid transaction), how it differs from /execute, and how to migrate from the retired tx.jup.ag and api.jup.ag/tx/v1/submit endpoints that required a 0.001 SOL tip."
+llmsDescription: "How to send signed Solana transactions through Jupiter's transaction landing infrastructure using the standard Solana JSON-RPC sendTransaction method on https://solana.mainnet.jup.ag, authenticated with a Jupiter API key in the x-api-key header. No Jupiter tip is required. Accepts legacy, v0 and v1 transactions (base58 by default, or encoding base64). The endpoint does not run preflight: a transaction that fails still lands onchain and pays its fee, so simulate with simulateTransaction first. The same endpoint also serves standard read methods such as getLatestBlockhash, simulateTransaction and getSignatureStatuses. Includes complete /build examples for @solana/kit and @solana/web3.js, the error responses (401 invalid key, 403 key without access, -32602 invalid transaction), how it differs from /execute, and how to migrate from tx.jup.ag and api.jup.ag/tx/v1/submit, which are being retired and required a 0.001 SOL tip."
 ---
 
-`https://solana.mainnet.jup.ag` is Jupiter's Solana RPC endpoint. Its `sendTransaction` method sends your signed transaction through Jupiter's transaction landing infrastructure, the same path that lands `/execute` swaps. It accepts any valid signed Solana transaction, needs only your Jupiter API key, and does not require a tip.
+Got a signed transaction? Send it to `https://solana.mainnet.jup.ag` with `sendTransaction`, and Jupiter lands it through the same infrastructure that lands `/execute` swaps. It's the standard Solana RPC call, so any Solana client works once you point it at this URL. All you need is your Jupiter API key. There's no tip to add.
 
 ## Quick start
 
@@ -20,11 +20,11 @@ curl https://solana.mainnet.jup.ag \
   }'
 ```
 
-A successful response returns the transaction signature in `result`. This means the transaction was accepted and forwarded, not that it landed, so confirm it with `getSignatureStatuses` or your client's confirm helper.
+If the transaction is accepted, `result` holds its signature. Accepted isn't the same as landed, so check `getSignatureStatuses` (or let your client's confirm helper do it) before you treat the transaction as done.
 
 ## How it works
 
-`sendTransaction` on `solana.mainnet.jup.ag` is the standard Solana [`sendTransaction`](https://solana.com/docs/rpc/http/sendtransaction) method, so any Solana client works with only an endpoint change:
+There's nothing Jupiter-specific to learn here: it's the standard Solana [`sendTransaction`](https://solana.com/docs/rpc/http/sendtransaction). A typical flow looks like this:
 
 1. Build your transaction with [`/build`](/swap/build), or assemble your own
 2. Simulate it with `simulateTransaction`
@@ -32,28 +32,29 @@ A successful response returns the transaction signature in `result`. This means 
 4. Send it with `sendTransaction` to `https://solana.mainnet.jup.ag`, with your API key in the `x-api-key` header
 5. Confirm it landed
 
-The endpoint also serves the standard read methods, including `getLatestBlockhash`, `simulateTransaction`, `getSignatureStatuses` and `getBlockHeight`, so you can run the whole flow against it or keep your own RPC for reads.
+The endpoint is a full RPC too. `getLatestBlockhash`, `simulateTransaction`, `getSignatureStatuses`, `getBlockHeight` and the other standard read methods all work, so you can run the whole flow against it or keep using your own RPC for reads.
 
 <Warning>
-`sendTransaction` on this endpoint does not run preflight, even if you pass `skipPreflight: false`. A transaction that fails still lands onchain and still pays its fee. Run `simulateTransaction` before you send.
+This endpoint skips preflight, and it ignores `skipPreflight: false`. If a transaction is going to fail, it still lands onchain and you still pay the fee. Simulate it before you send it.
 </Warning>
 
 ## Request
 
-The request is a JSON-RPC 2.0 call with `params: [signedTransaction, config]`.
+The body is a standard JSON-RPC 2.0 request. `params` holds the signed transaction and an optional config object.
 
 | Field | Value |
 |---|---|
 | `signedTransaction` | The signed transaction, base58 by default, or base64 when `encoding` is `"base64"` |
 | `encoding` | `"base58"` (default) or `"base64"` |
 
-Other `sendTransaction` options, such as `skipPreflight`, `preflightCommitment` and `maxRetries`, are accepted and ignored.
+Other `sendTransaction` options, such as `skipPreflight`, `preflightCommitment` and `maxRetries`, are accepted but have no effect.
 
-| Requirement | Details |
+| You need | Details |
 |---|---|
 | **Transaction** | A valid signed legacy, v0 or v1 transaction. See [Transaction Versions](/swap/advanced/transaction-versions) for v1 |
 | **API key** | Your Jupiter API key in the `x-api-key` header. The key needs access to `solana.mainnet.jup.ag`: if you get `403`, allow it in the key's **Manage Permissions** in Portal (see [permissions](/portal/api-keys#permissions)) |
-| **Tip** | None. Set a priority fee with `ComputeBudgetProgram` as usual, higher when the network is congested |
+| **Tip** | None. Set a priority fee with `ComputeBudgetProgram` as usual, and raise it when the network is busy |
+| **Rate limit** | Requests count against your API key's usual [rate limit](/portal/rate-limits) |
 
 ## Errors
 
@@ -63,11 +64,11 @@ Other `sendTransaction` options, such as `skipPreflight`, `preflightCommitment` 
 | HTTP `403` `{"code":403,"message":"API key does not have access to this endpoint"}` | The key does not have access to `solana.mainnet.jup.ag`. Allow it in the key's **Manage Permissions** |
 | JSON-RPC error `-32602` | The transaction could not be decoded, for example base64 sent without `"encoding": "base64"` |
 
-A transaction that decodes but fails onchain is not an error here: `sendTransaction` returns its signature, and the failure shows in `getSignatureStatuses`.
+A transaction that decodes fine but fails onchain doesn't come back as an error. You get its signature, and the failure shows up when you check its status.
 
 ## Code example
 
-This example builds a SOL to USDC swap with [`/build`](/swap/build), simulates it, sends it through `solana.mainnet.jup.ag` and waits for confirmation. It uses `solana.mainnet.jup.ag` for every RPC call.
+This example builds a SOL to USDC swap with [`/build`](/swap/build), simulates it, sends it and waits for it to land. Every RPC call goes to `solana.mainnet.jup.ag`, so you don't need another RPC.
 
 <CodeGroup>
 ```typescript @solana/kit expandable
@@ -487,10 +488,10 @@ console.log("Confirmed:", signature);
 
 ## Best practices
 
-- **Simulate before you send:** there is no preflight, so simulation is the only check before a failing transaction costs you a fee.
-- **Confirm against the blockhash:** poll until the transaction is confirmed or the block height passes `lastValidBlockHeight`. If the blockhash expires first, rebuild with a fresh blockhash and send again.
-- **Set the encoding:** base58 is the default. If you send base64, pass `"encoding": "base64"`, or the request fails with `-32602`.
-- **Colocate for lowest latency:** Jupiter's API gateway runs in [six AWS regions](/portal/latency). Deploy your servers in the nearest region to minimise round-trip time.
+- **Simulate first.** With no preflight, simulation is your only chance to catch a failing transaction before it costs you a fee.
+- **Confirm against the blockhash.** Poll until the transaction is confirmed or the block height passes `lastValidBlockHeight`. If the blockhash expires first, rebuild with a fresh one and send again.
+- **Mind the encoding.** The default is base58. Sending base64? Pass `"encoding": "base64"`, or you'll get `-32602`.
+- **Deploy close to Jupiter.** The API gateway runs in [six AWS regions](/portal/latency). Servers in the nearest region get the shortest round trip.
 
 ## How this differs from /execute
 
@@ -500,18 +501,20 @@ console.log("Confirmed:", signature);
 | **Interface** | REST `POST /swap/v2/execute` | Solana JSON-RPC `sendTransaction` |
 | **Fees** | Jupiter swap fees (included in the order) | Network fees only, no Jupiter tip |
 | **Transaction source** | Must match the exact transaction from `/order` | Any valid signed Solana transaction |
-| **Confirmation** | Waits and returns the result | Returns the signature at once, you confirm |
+| **Confirmation** | Waits and returns the result | Returns the signature right away, and you check that it landed |
 
 ## Migrate from tx.jup.ag
 
 <Note>
-`https://tx.jup.ag` and `POST https://api.jup.ag/tx/v1/submit` are being retired. Send through `https://solana.mainnet.jup.ag` instead.
+`https://tx.jup.ag` and `POST https://api.jup.ag/tx/v1/submit` are being retired. Move to `https://solana.mainnet.jup.ag` before they go away.
 </Note>
 
-1. Change the endpoint URL to `https://solana.mainnet.jup.ag`. Keep the `x-api-key` header.
-2. Remove the Jupiter tip: drop `tipAmount` from your `/build` request, or remove the 0.001 SOL transfer to the tip receiver account.
-3. Pass `"encoding": "base64"` if you send base64. `tx.jup.ag` defaulted to base64, `solana.mainnet.jup.ag` defaults to base58.
-4. Simulate before sending if you relied on your own RPC for that. `swqosOnly`, `skipPreflight` and `maxRetries` have no effect.
+Moving over takes a few small changes:
+
+1. Point your client at `https://solana.mainnet.jup.ag`. Your `x-api-key` header stays the same. If you used the REST `POST /tx/v1/submit`, switch to the JSON-RPC `sendTransaction` call shown above.
+2. Drop the tip. Remove `tipAmount` from your `/build` request, or remove the 0.001 SOL transfer you added yourself.
+3. Set the encoding if you send base64. `tx.jup.ag` assumed base64, while this endpoint assumes base58.
+4. Remove `swqosOnly`, which does nothing here. Preflight works as before: neither endpoint runs it, so keep simulating first.
 
 ## Related
 

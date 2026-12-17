@@ -186,7 +186,7 @@ Call `GET /order` without `taker`. The response contains the full quote (`inAmou
 </Accordion>
 
 <Accordion title="Do I need my own Solana RPC node?">
-Not for the Meta-Aggregator: `/order` builds the transaction and `/execute` lands it, so the only thing you do yourself is sign. On the Router, you compile and send the transaction, through your own RPC or through [`solana.mainnet.jup.ag`](/transaction/submit), Jupiter's RPC endpoint, which sends through Jupiter's transaction landing and also serves the reads you need (`simulateTransaction`, `getSignatureStatuses`), so you do not need an RPC of your own.
+Not for the Meta-Aggregator: `/order` builds the transaction and `/execute` lands it, so the only thing you do yourself is sign. On the Router, you compile and send the transaction yourself. Use your own RPC, or Jupiter's RPC endpoint [`solana.mainnet.jup.ag`](/transaction/submit), which lands the transaction through Jupiter and also handles the reads you need, such as `simulateTransaction` and `getSignatureStatuses`. With that, you don't need an RPC of your own.
 </Accordion>
 
 <Accordion title="What fees does Jupiter charge?">

@@ -2,12 +2,12 @@
 title: "Advanced Swap Techniques"
 sidebarTitle: "Overview"
 description: "Advanced techniques for both /order and /build"
-llmsDescription: "Index of advanced techniques for Jupiter Swap API V2. Sub-pages cover: slippage estimation via RTSE (automatic on /order, opt-in on /build with slippageBps=rtse), gasless swaps (automatic and integrator payer on both /order and /build), compute unit estimation (/build), reducing transaction size (maxBytes byte budget, maxAccounts, removing no-op instructions), requesting Solana transaction v1 (transactionVersion on /build, maxSupportedTransactionVersion on /order), Dynamic Swap (JIT) (onchain split across candidate venues at execution time, on by default on /order and /build, opt out with dynamicSwap=false on /build), and reducing latency (fast mode on /build). Also notes that circular arbitrage routes are not supported and require the Metis binary."
+llmsDescription: "Index of advanced techniques for Jupiter Swap API V2. Sub-pages cover: slippage estimation via RTSE (automatic on /order, opt-in on /build with slippageBps=rtse) and per-hop slippage on /build (perHopSlippage=solana:auto), gasless swaps (automatic and integrator payer on both /order and /build), compute unit estimation (/build), reducing transaction size (maxBytes byte budget, maxAccounts, removing no-op instructions), requesting Solana transaction v1 (transactionVersion on /build, maxSupportedTransactionVersion on /order), Dynamic Swap (JIT) (onchain split across candidate venues at execution time, on by default on /order and /build, opt out with dynamicSwap=false on /build), and reducing latency (fast mode on /build). Also notes that circular arbitrage routes are not supported and require the Metis binary."
 ---
 
 <CardGroup cols={2}>
   <Card title="Slippage Estimation" icon="chart-line" href="/swap/advanced/slippage">
-    Use RTSE (Real-Time Slippage Estimator) for optimal slippage on `/order` and `/build`.
+    Use RTSE (Real-Time Slippage Estimator) for optimal slippage on `/order` and `/build`, and per-hop slippage on `/build`.
   </Card>
   <Card title="Gasless Swaps" icon="gas-pump" href="/swap/advanced/gasless">
     Let users swap without holding SOL. Automatic gasless on `/order`, integrator payer on both paths.

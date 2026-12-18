@@ -1,7 +1,7 @@
 ---
 title: "Slippage Estimation"
-description: "Use RTSE for optimal slippage on Meta-Aggregator and Router"
-llmsDescription: "How to use Jupiter's Real-Time Slippage Estimator (RTSE) on both the Meta-Aggregator (/order) and Router (/build) paths. On the Meta-Aggregator, RTSE is applied automatically at order time. On the Router, pass slippageBps=rtse to opt in. RTSE uses heuristics (token categories, historical and real-time slippage data), algorithms (EMA), and real-time failure rate monitoring to estimate optimal slippage. Covers when to use RTSE vs a fixed slippageBps value."
+description: "Use RTSE for optimal slippage on Meta-Aggregator and Router, and per-hop slippage on Router"
+llmsDescription: "How to use Jupiter's Real-Time Slippage Estimator (RTSE) on both the Meta-Aggregator (/order) and Router (/build) paths. On the Meta-Aggregator, RTSE is applied automatically at order time. On the Router, pass slippageBps=rtse to opt in. RTSE uses heuristics (token categories, historical and real-time slippage data), algorithms (EMA), and real-time failure rate monitoring to estimate optimal slippage. Covers when to use RTSE vs a fixed slippageBps value, and per-hop slippage on /build (perHopSlippage takes category:auto entries (categories stable, solana, lst, bluechip, default; only solana:auto is supported today, others return 400) and holds hops of those categories in a multi-hop route to their own quote, with a limit Jupiter sets; routePlan steps return the applied limit as hopSlippageBps; failures use SlippageToleranceExceeded with the log \"Hop slippage exceeded\")."
 ---
 
 Slippage is the difference between the quoted output amount and what you actually receive. It depends on token pair volatility, trade size relative to pool liquidity, and time between quoting and execution.
@@ -53,6 +53,51 @@ The estimated slippage is reflected in `otherAmountThreshold` in the response.
 - You want to accept more slippage to improve success rate, e.g. trading memecoins or exiting a position as quickly as possible
 - You are building a UI that lets users set their own slippage
 - You need deterministic behaviour for testing or simulation
+
+## Per-hop slippage on `/build`
+
+`slippageBps` checks only the route's final output. On a multi-hop route with a wide `slippageBps` (a memecoin swap at 15%, for example), one hop can lose far more than it should while the route's total output still clears the threshold. Per-hop slippage also holds each covered hop to its own quoted output.
+
+Pass `perHopSlippage=solana:auto` to `/build`:
+
+```
+GET https://api.jup.ag/swap/v2/build?inputMint=<TOKEN_MINT>&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&taker=<WALLET>&slippageBps=1500&perHopSlippage=solana:auto
+```
+
+On a route `TOKEN → SOL → USDC`, the `SOL → USDC` hop must land within Jupiter's limit for SOL-stablecoin hops, which is much tighter than 15%. The `TOKEN → SOL` hop and the route as a whole stay under `slippageBps=1500`.
+
+### Categories
+
+`perHopSlippage` takes a comma-separated list of `category:auto` entries, case-insensitive, for example `solana:auto,lst:auto`. Each entry turns on the check for hops in that category. `auto` means Jupiter sets the limit for the category.
+
+<Warning>
+Only `solana:auto` is supported today. Every other category returns `400` for now. Contact us if you need one of them.
+</Warning>
+
+| Category | Tokens | Example hop |
+|---|---|---|
+| `stable` | Stablecoins | USDC → USDT |
+| `solana` | SOL | SOL → USDC |
+| `lst` | Liquid staking tokens | mSOL → SOL |
+| `bluechip` | Established tokens | SOL → JUP |
+| `default` | Every other token | TOKEN → SOL |
+
+- A hop takes the category of the riskier of its two tokens. `stable` is the least risky and `default` the most. SOL → USDC is a `solana` hop, and TOKEN → SOL is a `default` hop.
+- Hops whose category is not in your list are not checked.
+- Each hop is checked on its own rate. If an earlier hop comes in short, the next hop is held to its quoted rate on what it actually received, so the earlier shortfall doesn't count against it. If it receives more than quoted, it only has to output its quoted amount.
+- Single-hop routes are not checked: `slippageBps` already covers them.
+- The limits can change over time, so don't hardcode them. Each step in `routePlan` returns the limit applied as `hopSlippageBps`. `10000` means the step is not checked. The field is absent when no step is checked.
+- Custom limits (`solana:20`) are not supported yet and return `400`, as do a bare category name (`solana`) and `true`. Omit `perHopSlippage` to turn the check off.
+
+### Failed swaps
+
+A hop that exceeds its limit fails with the same error as `slippageBps`: `SlippageToleranceExceeded` (`6001`, `0x1771`). The program log tells the two apart and names the failed step, for example `Hop slippage exceeded: hop_index: 4, min_out_amount: 1225120000, out_amount: 1224996500`. `hop_index` is the step's position in `routePlan`, counting from 0. Request a new quote and retry.
+
+### Instruction data
+
+Per-hop slippage appends the hop limits after the swap instruction's arguments (after the attestation on attested instructions). The data is 4 bytes plus 10 bytes for every step in `routePlan`, checked or not. Decoders that require the exact IDL layout must allow trailing bytes. `maxBytes` accounts for the extra data.
+
+`/order` does not take `perHopSlippage`.
 
 ## Related
 

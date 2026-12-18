@@ -1,12 +1,12 @@
 ---
 title: "Build"
 description: "Raw swap instructions with full transaction control via Metis onchain routing"
-llmsDescription: "How to use Jupiter's Router path via the GET /swap/v2/build endpoint to get raw swap instructions for building custom transactions. Uses Metis onchain routing only (no JupiterZ RFQ market makers). Returns computeBudgetInstructions, setupInstructions, swapInstruction, cleanupInstruction, otherInstructions, tipInstruction, and address lookup tables. Integrators assemble their own transaction, add custom instructions (CPI, memo, SOL transfer, etc.), simulate for compute units, compile to v0 transaction, sign, and send via their own RPC or via /submit for Jupiter's transaction landing. Optional parameters include slippageBps (number or 'rtse' for RTSE), tipAmount (for /submit), mode='fast', maxAccounts, platformFeeBps, payer (gasless), and transactionVersion ('0' or '1'; '1' returns Solana v1 instructions with no lookup tables and the compute budget as response fields). /execute is not available for /build. No Jupiter swap fees. Full @solana/kit and @solana/web3.js TypeScript code examples included."
+llmsDescription: "How to use Jupiter's Router path via the GET /swap/v2/build endpoint to get raw swap instructions for building custom transactions. Uses Metis onchain routing only (no JupiterZ RFQ market makers). Returns computeBudgetInstructions, setupInstructions, swapInstruction, cleanupInstruction, otherInstructions, tipInstruction, and address lookup tables. Integrators assemble their own transaction, add custom instructions (CPI, memo, SOL transfer, etc.), simulate for compute units, compile to v0 transaction, sign, and send via their own RPC or via sendTransaction on solana.mainnet.jup.ag for Jupiter's transaction landing (no tip required, no preflight, so simulate first). Optional parameters include slippageBps (number or 'rtse' for RTSE), tipAmount (optional SOL transfer instruction), mode='fast', maxAccounts, platformFeeBps, payer (gasless), and transactionVersion ('0' or '1'; '1' returns Solana v1 instructions with no lookup tables and the compute budget as response fields). /execute is not available for /build. No Jupiter swap fees. Full @solana/kit and @solana/web3.js TypeScript code examples included."
 ---
 
 The Router path uses the `/build` endpoint to return raw swap instructions instead of an assembled transaction. Routing is handled by Metis, Jupiter's onchain routing engine, which finds the best path across Solana DEXes.
 
-You build the transaction yourself, giving you full control to add custom instructions, CPI, or modify any part of the transaction. Once built and signed, submit via your own RPC or use [`/submit`](/transaction/submit) to land through Jupiter's transaction infrastructure with SOL tips.
+You build the transaction yourself, giving you full control to add custom instructions, CPI, or modify any part of the transaction. Once built and signed, send it via your own RPC or through Jupiter's transaction landing infrastructure with [`sendTransaction` on `solana.mainnet.jup.ag`](/transaction/submit).
 
 ## Quick start
 
@@ -25,13 +25,15 @@ import {
   Blockhash,
   compileTransaction,
   compressTransactionMessageUsingAddressLookupTables,
+  createDefaultRpcTransport,
   createKeyPairSignerFromBytes,
-  createSolanaRpc,
+  createSolanaRpcFromTransport,
   createTransactionMessage,
   getBase58Decoder,
   getBase58Encoder,
   getBase64Codec,
   getBase64EncodedWireTransaction,
+  getSignatureFromTransaction,
   AccountMeta,
   Instruction,
   pipe,
@@ -270,14 +272,19 @@ function transformALTs(
 <CodeGroup>
 ```typescript expandable title="@solana/kit"
 const API_KEY = process.env.JUPITER_API_KEY;
-const RPC_URL = process.env.RPC_URL;
 if (!API_KEY) throw new Error("Missing JUPITER_API_KEY");
-if (!RPC_URL) throw new Error("Missing RPC_URL");
 
 const signer = await createKeyPairSignerFromBytes(
   getBase58Encoder().encode(process.env.BS58_PRIVATE_KEY!),
 );
-const rpc = createSolanaRpc(RPC_URL);
+// Jupiter's RPC endpoint: sendTransaction goes through Jupiter's transaction landing
+// infrastructure, and the read methods used below work too. Any Solana RPC works for reads.
+const rpc = createSolanaRpcFromTransport(
+  createDefaultRpcTransport({
+    url: "https://solana.mainnet.jup.ag",
+    headers: { "x-api-key": API_KEY },
+  }),
+);
 
 // Step 1: Get swap instructions from /build
 const buildRes = await fetch(
@@ -288,7 +295,6 @@ const buildRes = await fetch(
       amount: "100000000",
       taker: signer.address,
       slippageBps: "100",
-      tipAmount: "1000000", // 0.001 SOL tip for /submit (omit if using your own RPC)
     }),
   { headers: { "x-api-key": API_KEY } },
 );
@@ -315,9 +321,6 @@ const instructions = [
     ? [createInstruction(build.cleanupInstruction)]
     : []),
   ...build.otherInstructions.map(createInstruction),
-  ...(build.tipInstruction
-    ? [createInstruction(build.tipInstruction)]
-    : []),
 ];
 
 // Step 3: Prepare blockhash and address lookup tables
@@ -343,8 +346,10 @@ const simulationResult = await rpc
   })
   .send();
 
+// sendTransaction on solana.mainnet.jup.ag does not run preflight: stop here if simulation fails
 if (simulationResult.value.err) {
   console.error("Simulation failed:", simulationResult.value.err);
+  process.exit(1);
 }
 
 // Set 1.2x buffer on simulated CU, capped at max
@@ -367,34 +372,37 @@ const compiledTx = buildTransaction(
   signer.address,
 );
 
-// Step 6: Sign and submit via /submit (or use your own RPC / transaction pipeline)
+// Step 6: Sign and send through solana.mainnet.jup.ag (or your own RPC / transaction pipeline)
 const signedTransaction = await signTransaction([signer.keyPair], compiledTx);
+const signature = getSignatureFromTransaction(signedTransaction);
 
-const submitRes = await fetch("https://api.jup.ag/tx/v1/submit", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "x-api-key": API_KEY,
-  },
-  body: JSON.stringify({
-    signedTransaction: getBase64EncodedWireTransaction(signedTransaction),
-  }),
-});
-
-const { signature } = await submitRes.json();
-console.log("Submitted:", `https://solscan.io/tx/${signature}`);
-
-// Step 7: Confirm the transaction landed
-const confirmation = await rpc
-  .confirmTransaction(signature, {
-    strategy: { type: "blockhash", ...blockhash },
-    commitment: "confirmed",
+await rpc
+  .sendTransaction(getBase64EncodedWireTransaction(signedTransaction), {
+    encoding: "base64",
   })
   .send();
+console.log("Submitted:", `https://solscan.io/tx/${signature}`);
 
-if (confirmation.value.err) {
-  console.error("Transaction failed:", confirmation.value.err);
-  process.exit(1);
+// Step 7: Confirm the transaction landed: poll until confirmed or the blockhash expires
+while (true) {
+  const { value } = await rpc.getSignatureStatuses([signature]).send();
+  const status = value[0];
+  if (status?.err) {
+    console.error("Transaction failed:", status.err);
+    process.exit(1);
+  }
+  if (
+    status?.confirmationStatus === "confirmed" ||
+    status?.confirmationStatus === "finalized"
+  ) {
+    break;
+  }
+  const blockHeight = await rpc.getBlockHeight({ commitment: "confirmed" }).send();
+  if (blockHeight > blockhash.lastValidBlockHeight) {
+    console.error("Blockhash expired before the transaction landed");
+    process.exit(1);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 1000));
 }
 
 console.log("Confirmed:", signature);
@@ -402,11 +410,14 @@ console.log("Confirmed:", signature);
 
 ```typescript expandable title="@solana/web3.js"
 const API_KEY = process.env.JUPITER_API_KEY;
-const RPC_URL = process.env.RPC_URL;
 if (!API_KEY) throw new Error("Missing JUPITER_API_KEY");
-if (!RPC_URL) throw new Error("Missing RPC_URL");
 
-const connection = new Connection(RPC_URL);
+// Jupiter's RPC endpoint: sendTransaction goes through Jupiter's transaction landing
+// infrastructure, and the read methods used below work too. Any Solana RPC works for reads.
+const connection = new Connection("https://solana.mainnet.jup.ag", {
+  commitment: "confirmed",
+  httpHeaders: { "x-api-key": API_KEY },
+});
 const signer = Keypair.fromSecretKey(
   bs58.decode(process.env.BS58_PRIVATE_KEY!),
 );
@@ -420,7 +431,6 @@ const buildRes = await fetch(
       amount: "100000000",
       taker: signer.publicKey.toString(),
       slippageBps: "100",
-      tipAmount: "1000000", // 0.001 SOL tip for /submit (omit if using your own RPC)
     }),
   { headers: { "x-api-key": API_KEY } },
 );
@@ -447,9 +457,6 @@ const instructions = [
     ? [toInstruction(build.cleanupInstruction)]
     : []),
   ...build.otherInstructions.map(toInstruction),
-  ...(build.tipInstruction
-    ? [toInstruction(build.tipInstruction)]
-    : []),
 ];
 
 // Step 3: Resolve address lookup tables (from /build response, no RPC needed)
@@ -475,8 +482,10 @@ const simulationResult = await connection.simulateTransaction(simulationTx, {
   replaceRecentBlockhash: true,
 });
 
+// sendTransaction on solana.mainnet.jup.ag does not run preflight: stop here if simulation fails
 if (simulationResult.value.err) {
   console.error("Simulation failed:", simulationResult.value.err);
+  process.exit(1);
 }
 
 // Set 1.2x buffer on simulated CU, capped at max
@@ -498,22 +507,11 @@ const finalMessage = new TransactionMessage({
   ],
 }).compileToV0Message(addressLookupTableAccounts);
 
-// Step 6: Sign and submit via /submit (or use your own RPC / transaction pipeline)
+// Step 6: Sign and send through solana.mainnet.jup.ag (or your own RPC / transaction pipeline)
 const transaction = new VersionedTransaction(finalMessage);
 transaction.sign([signer]);
 
-const submitRes = await fetch("https://api.jup.ag/tx/v1/submit", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "x-api-key": API_KEY,
-  },
-  body: JSON.stringify({
-    signedTransaction: Buffer.from(transaction.serialize()).toString("base64"),
-  }),
-});
-
-const { signature } = await submitRes.json();
+const signature = await connection.sendRawTransaction(transaction.serialize());
 console.log("Submitted:", `https://solscan.io/tx/${signature}`);
 
 // Step 7: Confirm the transaction landed
@@ -555,7 +553,7 @@ console.log("Confirmed:", signature);
 | `swapInstruction` | The main swap instruction |
 | `cleanupInstruction` | Post-swap cleanup (may be null) |
 | `otherInstructions` | Additional instructions |
-| `tipInstruction` | SOL tip transfer instruction (present when `tipAmount` is provided) |
+| `tipInstruction` | SOL transfer instruction (present when `tipAmount` is provided). Not needed to land through Jupiter |
 | `addressesByLookupTableAddress` | Address lookup tables for v0 transactions. **`{}` when `transactionVersion` is `"1"`** (v1 inlines accounts, no lookup tables) |
 | `transactionVersion` | The version these instructions are for, `0` or `1` |
 | `computeUnitPrice` | Present when `transactionVersion` is `"1"`. Compute unit price in micro-lamports, to set on the message config |
@@ -581,7 +579,7 @@ Each instruction follows this structure:
 
 Insert custom instructions alongside the swap instructions. Common examples:
 
-- SOL transfer (tip or payment)
+- SOL transfer (for example a payment)
 - Memo instruction
 - Create or close token accounts
 - Custom program CPI
@@ -606,7 +604,7 @@ Pass `transactionVersion=1` to build a [Solana v1 transaction](/swap/advanced/tr
 
 ### 5. Sign and send
 
-Sign the transaction with your wallet and send via your own RPC, or use [`/submit`](/transaction/submit) to land them through Jupiter's transaction infrastructure with SOL tips.
+Sign the transaction and send it through your own RPC, or through [`solana.mainnet.jup.ag`](/transaction/submit), which lands it via Jupiter's infrastructure. No tip needed. That endpoint skips preflight, so simulate first, as the examples above do.
 
 <Note>
 `/build` transactions cannot use `/execute`.
@@ -620,7 +618,7 @@ Sign the transaction with your wallet and send via your own RPC, or use [`/submi
 | --- | --- | --- |
 | **Routing** | All engines (Metis, JupiterZ, Dflow, OKX) | Metis only |
 | **Swap fees** | Jupiter platform fee | None |
-| **Transaction landing** | Managed via `/execute` | Self-managed or use Jupiter's proprietary transaction landing pipeline via [`/submit`](/transaction/submit) |
+| **Transaction landing** | Managed via `/execute` | Self-managed, or Jupiter's transaction landing via [`sendTransaction` on `solana.mainnet.jup.ag`](/transaction/submit) |
 | **Transaction control** | None | Full |
 | **Compute budget** | Included in transaction | Included as instructions (you can override) |
 
@@ -629,7 +627,7 @@ Sign the transaction with your wallet and send via your own RPC, or use [`/submi
 | Parameter | Default | Description |
 | --- | --- | --- |
 | `slippageBps` | 50 | Slippage tolerance in basis points, or `"rtse"` for [RTSE](/swap/advanced/slippage) |
-| `tipAmount` | - | SOL tip amount in lamports. Adds a tip instruction for use with [`/submit`](/transaction/submit) |
+| `tipAmount` | - | Lamports for an optional SOL transfer, returned as `tipInstruction`. Not needed to [land through Jupiter](/transaction/submit) |
 | `computeUnitPricePercentile` | - | Priority fee percentile for the CU price instruction. Named levels: `"medium"` (25th), `"high"` (50th), `"veryHigh"` (75th), or an integer 0-10000 in bps. See [Compute Units](/swap/advanced/compute-units) |
 | `mode` | (default) | "fast" for reduced latency routing (BETA) |
 | `maxAccounts` | 64 | Maximum accounts for the swap route (1-64) |
@@ -672,7 +670,7 @@ Your fee is added as part of the swap instruction. The `feeAccount` can be any S
 
 ## Related
 
-- [Transaction Submission](/transaction/submit) to submit via Jupiter's transaction landing infrastructure with SOL tips for priority processing
+- [Transaction Submission](/transaction/submit) to send through Jupiter's transaction landing infrastructure with `sendTransaction` on `solana.mainnet.jup.ag`
 - [Common Instructions](/swap/build/common-instructions) for common instructions to compose with your swap
 - [Advanced Techniques](/swap/advanced) for CU simulation, `mode: "fast"`, and `maxAccounts`
 - [API Reference: GET /build](/api-reference/swap/build) for the full OpenAPI specification

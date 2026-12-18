@@ -24,6 +24,18 @@ BEFORE making the change.
 
 ## Active Decisions
 
+### [2026-12-17] Transaction submission moves to solana.mainnet.jup.ag (tx-relay)
+**Status:** implemented
+**Scope:** content | api-reference
+**Files affected:** `transaction/submit.mdx`, `api-reference/transaction/submit.mdx`, `openapi-spec/transaction/transaction.yaml`, `swap/build/index.mdx`, `swap/index.mdx`, `swap/quote-and-swap.mdx`, `swap/order-and-execute.mdx`, `swap/multisig.mdx`, `api-reference/swap/execute.mdx`, `openapi-spec/swap/v2/swap.yaml`, `portal/api-keys.mdx`, `ai/trading-mcp.mdx`, `ultra/index.mdx`, `guides/how-to-build-a-swap-with-ultra.mdx`, three related-link lines
+**Linear issue:** BUILD-984 (sub-issues BUILD-985 to BUILD-990)
+
+**Context:** Beam is being retired for tx-relay (lu, 2026-12-15). External developers send through `sendTransaction` on `solana.mainnet.jup.ag` with a regular API key, no tip. Docs, the Trading MCP and academy-content still pointed at `tx.jup.ag` / `/tx/v1/submit` with a mandatory 0.001 SOL tip and said `/execute` lands through Beam.
+**Decision:** Keep the `/transaction/submit` URL and the Transaction Landing nav item, rewrite the page for `solana.mainnet.jup.ag`, add a "Migrate from tx.jup.ag" section, and remove tip guidance everywhere. `tipAmount` stays documented as an optional `/build` param because swap-api still accepts it. Ultra pages and academy drop the Beam name for neutral wording even though ultra-api still uses Beam (user call: change everything in our repos now). Blog posts and past changelog entries are left as history.
+**Rationale:** One URL keeps inbound links and redirects valid. Naming the host instead of the permission label avoids a label we could not read from code.
+**Alternatives considered:** A new page for the RPC endpoint (rejected: the use case and URL are the same). Waiting for lu's answers on the legacy shutdown date and `tipAmount` (rejected: none of them change what the docs should say now).
+**Migration notes:** No path changes, no redirects. The jup-mcp change (`transaction_submit`) should deploy before this docs PR merges.
+
 ### [2026-12-10] Dynamic Swap page under Swap > Advanced
 **Status:** implemented
 **Scope:** navigation | content

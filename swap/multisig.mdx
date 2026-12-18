@@ -10,7 +10,7 @@ The Swap API supports swapping through Squads V5 multisig vaults. The server wra
 Two endpoints:
 
 1. **`GET /squads/v5/order`**: pass the vault PDA as `taker`, along with `settingsPda` and `signers`. Returns a wrapped transaction ready for signing.
-2. **`POST /squads/v5/execute`**: submit the fully signed transaction. Jupiter validates and executes via Jupiter Beam.
+2. **`POST /squads/v5/execute`**: submit the fully signed transaction. Jupiter validates it and lands it onchain.
 
 The vault never signs directly. It "signs" via CPI through the Squads program. Multisig members sign the outer transaction, and the Squads program enforces the threshold.
 

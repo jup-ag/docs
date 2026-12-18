@@ -2,13 +2,13 @@
 title: "Solana Swap API"
 sidebarTitle: "Overview"
 description: "Jupiter's Solana Swap API: GET /order returns a routed quote and a ready-to-sign transaction, GET /build returns raw instructions for custom transactions."
-llmsDescription: "Overview of Jupiter's Swap API at api.jup.ag/swap/v2, the Solana swap API behind jup.ag. One GET /order call returns a quote and, with a taker wallet, a ready-to-sign transaction; POST /execute lands it. On /order, routing engines compete for the best price: Metis onchain routing, JupiterZ RFQ market makers, Dflow and OKX; /build routes through Metis only. Two integration paths: Meta-Aggregator (/order + /execute, managed landing, gasless, Jupiter platform fee by token pair) and Router (/build + /submit or your own RPC, raw instructions, CPI, no Jupiter swap fee). Covers how a swap works step by step, when to use each path, routing engines, typical integrations (wallets, trading bots, AI agents, exchanges), migration from Ultra and Swap API V1, and an FAQ: quote without executing, RPC needs, fees, integrator and referral fees, gasless, slippage and RTSE, priority fees, sending through your own pipeline, rate limits, and migrating from V1 or Ultra."
+llmsDescription: "Overview of Jupiter's Swap API at api.jup.ag/swap/v2, the Solana swap API behind jup.ag. One GET /order call returns a quote and, with a taker wallet, a ready-to-sign transaction; POST /execute lands it. On /order, routing engines compete for the best price: Metis onchain routing, JupiterZ RFQ market makers, Dflow and OKX; /build routes through Metis only. Two integration paths: Meta-Aggregator (/order + /execute, managed landing, gasless, Jupiter platform fee by token pair) and Router (/build + sendTransaction on solana.mainnet.jup.ag or your own RPC, raw instructions, CPI, no Jupiter swap fee). Covers how a swap works step by step, when to use each path, routing engines, typical integrations (wallets, trading bots, AI agents, exchanges), migration from Ultra and Swap API V1, and an FAQ: quote without executing, RPC needs, fees, integrator and referral fees, gasless, slippage and RTSE, priority fees, sending through your own pipeline, rate limits, and migrating from V1 or Ultra."
 ---
 
 The Swap API is Jupiter's REST API for swapping tokens on Solana, served at `https://api.jup.ag/swap/v2`. Wallets, exchanges, trading bots and AI agents integrate it through one of two paths:
 
 - **Meta-Aggregator** (`/order` + `/execute`): Metis, JupiterZ market makers answering a Request for Quote (RFQ), Dflow and OKX compete on every request. You sign the transaction Jupiter returns and Jupiter lands it, with no RPC node needed.
-- **Router** (`/build` + `/submit` or your own RPC): raw instructions from Metis onchain routing only, for CPI, custom instructions and your own landing pipeline, with no Jupiter swap fee.
+- **Router** (`/build` + [`sendTransaction` on `solana.mainnet.jup.ag`](/transaction/submit) or your own RPC): raw instructions from Metis onchain routing only, for CPI, custom instructions and your own landing pipeline, with no Jupiter swap fee.
 
 Quotes work without an API key, and one key covers every Jupiter API.
 
@@ -52,11 +52,11 @@ Keyless requests are limited to 0.5 requests per second. For production, pass an
 
 | | Meta-Aggregator | Router |
 | --- | --- | --- |
-| **Endpoints** | [`/order`](/swap/order-and-execute) + [`/execute`](/swap/order-and-execute#3-execute-the-transaction) | [`/build`](/swap/build) + [`/submit`](/transaction/submit) |
+| **Endpoints** | [`/order`](/swap/order-and-execute) + [`/execute`](/swap/order-and-execute#3-execute-the-transaction) | [`/build`](/swap/build) + [`sendTransaction`](/transaction/submit) |
 | **Returns** | Assembled transaction | Raw swap instructions |
 | **Routers** | All (Metis, JupiterZ, Dflow, OKX) | Metis only |
 | **Best for** | Most integrations. Best price, simplest flow. | Custom transactions, CPI, composability. |
-| **Transaction landing** | Managed via `/execute` (optimised slippage, priority fees, proprietary landing pipeline) | Self-managed via your own RPC, or via [`/submit`](/transaction/submit) with SOL tips for Jupiter's proprietary landing pipeline |
+| **Transaction landing** | Managed via `/execute` (optimised slippage, priority fees, proprietary landing pipeline) | Self-managed via your own RPC, or through Jupiter's transaction landing with [`sendTransaction` on `solana.mainnet.jup.ag`](/transaction/submit), no tip required |
 | **Swap fees** | Yes (Jupiter platform fee) | No |
 | **Integrator fees** | Referral fees (referralAccount + referralFee) | Platform fee only (platformFeeBps) or DIY |
 | **Gasless** | [Automatic gasless, or your own `payer`](/swap/advanced/gasless) | Use your own `payer` |
@@ -97,7 +97,7 @@ Keyless requests work at 0.5 requests per second. Pass an API key in the `x-api-
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | [`/swap/v2/build`](/swap/build) | Get a quote and raw swap instructions |
-| POST | [`tx.jup.ag`](/transaction/submit) | Land any signed transaction through Jupiter's infrastructure via Solana `sendTransaction` with SOL tips |
+| POST | [`solana.mainnet.jup.ag`](/transaction/submit) | Send any signed transaction through Jupiter's transaction landing infrastructure with Solana `sendTransaction`, no tip required |
 
 ## Why integrate the Swap API
 
@@ -186,7 +186,7 @@ Call `GET /order` without `taker`. The response contains the full quote (`inAmou
 </Accordion>
 
 <Accordion title="Do I need my own Solana RPC node?">
-Not for the Meta-Aggregator: `/order` builds the transaction and `/execute` lands it, so the only thing you do yourself is sign. On the Router, you compile and send the transaction, through your own RPC or through [`/submit`](/transaction/submit), Jupiter's landing endpoint, which also removes the need for an RPC.
+Not for the Meta-Aggregator: `/order` builds the transaction and `/execute` lands it, so the only thing you do yourself is sign. On the Router, you compile and send the transaction yourself. Use your own RPC, or Jupiter's RPC endpoint [`solana.mainnet.jup.ag`](/transaction/submit), which lands the transaction through Jupiter and also handles the reads you need, such as `simulateTransaction` and `getSignatureStatuses`. With that, you don't need an RPC of your own.
 </Accordion>
 
 <Accordion title="What fees does Jupiter charge?">
@@ -210,7 +210,7 @@ On `/order` and `/execute`, Jupiter sets the priority fee as part of managed lan
 </Accordion>
 
 <Accordion title="Can I send the transaction through my own RPC or a Jito bundle?">
-Use `/build`. Its instructions are yours to assemble, sign and send however you want, and `forJitoBundle=true` excludes DEXes that are incompatible with Jito bundles. `/order` transactions are built for `/execute`: JupiterZ market makers have last-look rights and the transaction cannot be modified, so they are landed by Jupiter. See the [optional parameters](/swap/build#optional-parameters) of `/build`, and [Transaction Submission](/transaction/submit) for Jupiter's landing pipeline with SOL tips.
+Use `/build`. Its instructions are yours to assemble, sign and send however you want, and `forJitoBundle=true` excludes DEXes that are incompatible with Jito bundles. `/order` transactions are built for `/execute`: JupiterZ market makers have last-look rights and the transaction cannot be modified, so they are landed by Jupiter. See the [optional parameters](/swap/build#optional-parameters) of `/build`, and [Transaction Submission](/transaction/submit) to send through Jupiter's transaction landing with `sendTransaction` on `solana.mainnet.jup.ag`.
 </Accordion>
 
 <Accordion title="What are the rate limits?">

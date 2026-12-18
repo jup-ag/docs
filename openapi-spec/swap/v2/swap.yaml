@@ -178,7 +178,7 @@ paths:
       summary: Get Order
       description: |
         Get a swap quote and assembled transaction. This is the default happy path with all Ultra benefits
-        (predictive execution, RTSE, Jupiter Beam, gasless, multi-router competition).
+        (predictive execution, RTSE, managed transaction landing, gasless, multi-router competition).
 
         Without optional parameters, all routers compete for the best price (Metis, JupiterZ RFQ, Dflow, OKX).
         Setting `payer` to a wallet different from `taker` disables Dflow and OKX. Metis and JupiterZ RFQ still compete.
@@ -591,7 +591,7 @@ paths:
           in: query
           schema:
             type: string
-          description: SOL tip amount in lamports. Adds a tip instruction for use with /submit. The tip payer is the taker (or payer if specified).
+          description: Lamports for an optional SOL transfer to a Jupiter authority, returned as `tipInstruction`. The payer is the taker (or payer if specified). Not needed to land the transaction through Jupiter's sendTransaction on solana.mainnet.jup.ag.
           required: false
         - $ref: "#/components/parameters/BuildComputeUnitPricePercentileParameter"
         - name: forJitoBundle

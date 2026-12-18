@@ -30,7 +30,7 @@ Ultra Swap is the most advanced yet developer-friendly solution for building tra
 
 <Callout icon="book-open" color="#FFC107" iconType="regular">[Read our latest blog on Ultra V3](https://developers.jup.ag/blog/ultra-v3).</Callout>
 
-Key features at a glance: Juno liquidity engine (multi-source aggregation with self-learning), best executed price (predictive execution + slippage-aware routing), sub-second transaction landing via Jupiter Beam, Real-Time Slippage Estimator (RTSE), automatic gasless support, and sub-2s API latency.
+Key features at a glance: Juno liquidity engine (multi-source aggregation with self-learning), best executed price (predictive execution + slippage-aware routing), managed transaction landing, Real-Time Slippage Estimator (RTSE), automatic gasless support, and sub-2s API latency.
 
 <AccordionGroup>
 <Accordion title="Juno Liquidity Engine">
@@ -50,7 +50,7 @@ For detailed examples and results, see [our Ultra V3 blog post](https://develope
 </Accordion>
 
 <Accordion title="Sub-second Transaction Landing & MEV Protection">
-Ultra is now using our new in-house transaction-landing engine, Jupiter Beam, which allows us to send transactions via our own infrastructure: designed to make every trade faster, more private, and more precise.
+Ultra sends transactions through Jupiter's own transaction landing infrastructure, designed to make every trade faster and more precise.
 * Leverage our own validator stake and dedicated R&D efforts.
 * Complete transaction privacy until on-chain execution.
 * Eliminate the risk of artificial delays and front-running, ensuring faster and more secure execution for our users.
@@ -157,8 +157,8 @@ The following table provides a comprehensive comparison between Ultra Swap API a
 | | **Metis Features** | • Ultra Signaling for tighter PropAMM quotes<br/>• Predictive Execution<br/>• Just-In-Time Market Revival<br/>• Self-learning route optimization<br/>• And more | Not applicable |
 | | **Continuous Improvement** | Automatic improvements deployed from millions of swaps | Stable routing engine, you build improvements |
 | **Execution** | **Transaction Flow** | Get order → Sign → Submit to execute endpoint | Get quote → Build transaction → Send via your infrastructure |
-| | **Transaction Sending** | Jupiter Beam proprietary engine with network of transaction senders | You build and maintain your own RPC pipeline |
-| | **Landing Performance** | 50-400ms average via Jupiter Beam | Varies based on your priority fee optimization |
+| | **Transaction Sending** | Jupiter's own transaction landing infrastructure | You build and maintain your own RPC pipeline |
+| | **Landing Performance** | Managed by Jupiter | Varies based on your priority fee optimization |
 | | **Transaction Polling** | Built-in status polling with intelligent error handling | You implement polling logic and parse on-chain errors |
 | | **End-to-End Execution Latency** | P95 < 1000ms (400-600ms average), includes polling | Entirely dependent on your infrastructure quality |
 | | **Quote Latency** | P95 < 900ms (100-200ms average)<br/>*Higher due to simulations and optimizations* | P95 < 500ms (100-200ms average)<br/>*Raw routing data* |

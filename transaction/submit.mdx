@@ -1,7 +1,7 @@
 ---
 title: "Transaction Submission"
 description: "Send signed Solana transactions through Jupiter's transaction landing infrastructure with sendTransaction on solana.mainnet.jup.ag"
-llmsDescription: "How to send signed Solana transactions through Jupiter's transaction landing infrastructure using the standard Solana JSON-RPC sendTransaction method on https://solana.mainnet.jup.ag, authenticated with a Jupiter API key in the x-api-key header. No Jupiter tip is required. Accepts legacy, v0 and v1 transactions (base58 by default, or encoding base64). By default Jupiter shares each transaction with a small group of searchers before forwarding it; set backrun: false in the config to skip them, for transactions that must not be seen before they land. The endpoint does not run preflight: a transaction that fails still lands onchain and pays its fee, so simulate with simulateTransaction first. The same endpoint also serves standard read methods such as getLatestBlockhash, simulateTransaction and getSignatureStatuses. Includes complete /build examples for @solana/kit and @solana/web3.js, the error responses (401 invalid key, 403 key whose permission list leaves out solana.mainnet.jup.ag, -32602 invalid transaction), how it differs from /execute, and how to migrate from tx.jup.ag and api.jup.ag/tx/v1/submit, which are being retired and required a 0.001 SOL tip."
+llmsDescription: "How to send signed Solana transactions through Jupiter's transaction landing infrastructure using the standard Solana JSON-RPC sendTransaction method on https://solana.mainnet.jup.ag, authenticated with a Jupiter API key in the x-api-key header. No Jupiter tip is required. Accepts legacy, v0 and v1 transactions (base58 by default, or encoding base64). The endpoint does not run preflight: a transaction that fails still lands onchain and pays its fee, so simulate with simulateTransaction first. The same endpoint also serves standard read methods such as getLatestBlockhash, simulateTransaction and getSignatureStatuses. Includes complete /build examples for @solana/kit and @solana/web3.js, the error responses (401 invalid key, 403 key whose permission list leaves out solana.mainnet.jup.ag, -32602 invalid transaction), how it differs from /execute, and how to migrate from tx.jup.ag and api.jup.ag/tx/v1/submit, which are being retired and required a 0.001 SOL tip."
 ---
 
 Got a signed transaction? Send it to `https://solana.mainnet.jup.ag` with `sendTransaction`, and Jupiter lands it through the same infrastructure that lands `/execute` swaps. It's the standard Solana RPC call, so any Solana client works once you point it at this URL. All you need is your Jupiter API key. There's no tip to add.
@@ -46,24 +46,8 @@ The body is a standard JSON-RPC 2.0 request. `params` holds the signed transacti
 |---|---|
 | `signedTransaction` | The signed transaction, base58 by default, or base64 when `encoding` is `"base64"` |
 | `encoding` | `"base58"` (default) or `"base64"` |
-| `backrun` | `true` (default) or `false`. Set `false` to keep the transaction away from searchers, see [Skip searchers](#skip-searchers) |
 
 Other `sendTransaction` options, such as `skipPreflight`, `preflightCommitment` and `maxRetries`, are accepted but have no effect.
-
-### Skip searchers
-
-By default, Jupiter passes each transaction to a small group of searchers shortly before it forwards it to the network, so they can place backrun trades right after it. Those searchers see the transaction before it lands.
-
-To skip that, set `"backrun": false` in the config object. Jupiter then forwards the transaction straight away and does not share it with searchers. Use it for transactions that should not be seen before they land, such as revoking a token approval.
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 1,
-  "method": "sendTransaction",
-  "params": ["<base64 signed transaction>", { "encoding": "base64", "backrun": false }]
-}
-```
 
 | You need | Details |
 |---|---|
@@ -78,7 +62,7 @@ To skip that, set `"backrun": false` in the config object. Jupiter then forwards
 |---|---|
 | HTTP `401` `{"code":401,"message":"Unauthorized"}` | The `x-api-key` value is invalid |
 | HTTP `403` `{"code":403,"message":"API key does not have access to this endpoint"}` | The key has its own permission list without `solana.mainnet.jup.ag`. Add the host in the key's **Manage Permissions**, or turn on **Allow all** |
-| JSON-RPC error `-32602` | The transaction could not be decoded, for example base64 sent without `"encoding": "base64"`, or `backrun` is not `true` or `false` |
+| JSON-RPC error `-32602` | The transaction could not be decoded, for example base64 sent without `"encoding": "base64"` |
 
 A transaction that decodes fine but fails onchain doesn't come back as an error. You get its signature, and the failure shows up when you check its status.
 

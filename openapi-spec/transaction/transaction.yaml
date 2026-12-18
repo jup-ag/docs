@@ -59,7 +59,6 @@ paths:
 
                     **`config`**: object, optional.
                     - `encoding`: `base58` (default) or `base64`
-                    - `backrun`: `true` (default) or `false`. By default Jupiter passes the transaction to a small group of searchers shortly before forwarding it, so they can place backrun trades right after it. Set `false` to forward it straight away without sharing it with searchers. Any other value returns `-32602`
                     - Other `sendTransaction` options (`skipPreflight`, `preflightCommitment`, `maxRetries`) are accepted and ignored
                   items: {}
                   example:
@@ -68,7 +67,7 @@ paths:
       responses:
         "200":
           description: |
-            JSON-RPC response. On success, `result` is the transaction signature. On failure, `error` is populated instead, for example `-32602` when the transaction cannot be decoded (such as base64 sent without `"encoding": "base64"`) or `backrun` is not a boolean. A transaction that decodes but fails onchain still returns its signature.
+            JSON-RPC response. On success, `result` is the transaction signature. On failure, `error` is populated instead, for example `-32602` when the transaction cannot be decoded (such as base64 sent without `"encoding": "base64"`). A transaction that decodes but fails onchain still returns its signature.
           content:
             application/json:
               schema:

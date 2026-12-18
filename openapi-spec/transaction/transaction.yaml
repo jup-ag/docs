@@ -25,7 +25,7 @@ paths:
 
         **No preflight:** the endpoint does not simulate the transaction, even with `skipPreflight: false`. A transaction that fails still lands onchain and pays its fee, so run `simulateTransaction` first.
 
-        **Authentication:** your Jupiter API key in the `x-api-key` header. The key needs access to `solana.mainnet.jup.ag` (allow it in the key's Manage Permissions in Portal if you get `403`).
+        **Authentication:** your Jupiter API key in the `x-api-key` header. A key with Allow all (the default) works. If you get `403`, the key has its own permission list: add `solana.mainnet.jup.ag` in its Manage Permissions in Portal.
 
         **Accepted transactions:** any valid signed legacy, v0 or v1 transaction.
       security:

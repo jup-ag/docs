@@ -92,7 +92,7 @@ Withdraw collateral (supply assets) from an existing Jupiter Lend [borrow positi
     ```
   </Step>
   <Step titleSize="h2" title="Send and Confirm Transaction">
-    Send the transaction and confirm.
+    A confirmed transaction can still fail. Check `value.err` before reporting success.
 
     ```typescript
     const signature = await connection.sendTransaction(transaction, {
@@ -100,7 +100,13 @@ Withdraw collateral (supply assets) from an existing Jupiter Lend [borrow positi
       maxRetries: 3,
       preflightCommitment: "confirmed",
     });
-    await connection.confirmTransaction(signature, "confirmed");
+    const confirmation = await connection.confirmTransaction(
+      { signature, ...latestBlockhash },
+      "confirmed"
+    );
+    if (confirmation.value.err !== null) {
+      throw new Error(`Withdrawal ${signature} failed: ${JSON.stringify(confirmation.value.err)}`);
+    }
 
     console.log("Withdraw successful! Signature:", signature);
     ```
@@ -213,10 +219,13 @@ const signature = await connection.sendTransaction(transaction, {
     maxRetries: 3,
     preflightCommitment: "confirmed",
 });
-await connection.confirmTransaction(
+const confirmation = await connection.confirmTransaction(
     { signature, ...latestBlockhash },
     "confirmed"
 );
+if (confirmation.value.err !== null) {
+    throw new Error(`Withdrawal ${signature} failed: ${JSON.stringify(confirmation.value.err)}`);
+}
 
 console.log("Withdraw successful! Signature:", signature);
 ```
